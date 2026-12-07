@@ -10,15 +10,15 @@ catalog:
   "@sentry/nextjs": ^10.75.2
   "@t3-oss/env-nextjs": ^0.13.11
   "@tailwindcss/postcss": ^4.3.5
-  "@tanstack/react-query": 5.105.1
-  "@types/node": ^26.6.6
+  "@tanstack/react-query": 5.108.4
+  "@types/node": ^26.6.11
   "@types/react": ^19.3.0
   "@types/react-dom": ^19.3.0
   "@vercel/analytics": ^2.0.1
   concurrently: ^10.0.7
   esbuild-plugin-preserve-directives: ^0.0.11
   eslint: ^10.15.0
-  eslint-config-prettier: ^10.1.8
+  eslint-config-prettier: ^10.1.9
   jotai: ^2.20.2
   lucide-react: ^1.73.0
   next: ^16.4.6
@@ -32,7 +32,7 @@ catalog:
   tailwindcss: ^4.3.5
   tsup: ^8.5.1
   typescript: ^6.0.3
-  typescript-eslint: ^8.72.2
+  typescript-eslint: ^8.74.0
   viem: ^2.57.20
   wagmi: ^2.16.9
   zod: ^4.6.7
