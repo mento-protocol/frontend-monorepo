@@ -40,7 +40,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@argos-ci/playwright": "7.8.0",
+    "@argos-ci/playwright": "7.10.3",
     "@playwright/test": "1.65.1",
     "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
