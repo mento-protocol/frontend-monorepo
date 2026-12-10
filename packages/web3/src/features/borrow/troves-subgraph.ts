@@ -33,7 +33,7 @@ const STUDIO_TROVES_SUBGRAPH_URLS: Partial<Record<ChainId, string>> = {
 // The Graph network gateway is the only subgraph host that takes the API key.
 // Studio endpoints are unauthenticated and must never be sent one. Same rule
 // as apps/governance.mento.org/app/graphql/graph-gateway.ts.
-const GRAPH_GATEWAY_HOSTNAME = "gateway.thegraph.com";
+const GRAPH_GATEWAY_ORIGIN = "https://gateway.thegraph.com";
 
 export interface TrovesSubgraphEndpoints {
   /** Endpoint queried first. */
@@ -76,9 +76,10 @@ export function getTrovesSubgraphEndpoints(
 export function isGraphGatewayUrl(url: string | undefined): boolean {
   if (!url) return false;
   try {
-    const { protocol, hostname } = new URL(url);
-    // https only: a Bearer token must never go out in cleartext.
-    return protocol === "https:" && hostname === GRAPH_GATEWAY_HOSTNAME;
+    // Exact origin: https only (a Bearer token must never go out in
+    // cleartext) and the default port, so a lookalike host or an alternate
+    // port never receives the key.
+    return new URL(url).origin === GRAPH_GATEWAY_ORIGIN;
   } catch {
     // A malformed value must not throw during render; the fetch itself fails
     // and surfaces through the query's error state.

@@ -23,6 +23,7 @@ afterEach(() => {
 
 describe("getTrovesSubgraphEndpoints", () => {
   it("keeps both chains on Studio when the override is unset", () => {
+    vi.stubEnv("NEXT_PUBLIC_TROVES_SUBGRAPH_URL_CELO", undefined);
     expect(getTrovesSubgraphEndpoints(ChainId.Celo)).toEqual({
       primary: STUDIO_CELO,
     });
@@ -64,6 +65,7 @@ describe("getTrovesSubgraphEndpoints", () => {
 
   // Regression guard for #865: `/version/latest` is not a Studio alias.
   it("never ships a `/version/latest` default", () => {
+    vi.stubEnv("NEXT_PUBLIC_TROVES_SUBGRAPH_URL_CELO", undefined);
     for (const chainId of [ChainId.Celo, ChainId.CeloSepolia]) {
       const { primary } = getTrovesSubgraphEndpoints(chainId)!;
       expect(primary).not.toContain("/version/latest");
@@ -86,6 +88,9 @@ describe("gateway authorization", () => {
     expect(
       isGraphGatewayUrl("https://gateway.thegraph.com.evil.example/x"),
     ).toBe(false);
+    expect(isGraphGatewayUrl("https://gateway.thegraph.com:8443/api/x")).toBe(
+      false,
+    );
     expect(isGraphGatewayUrl("not-a-url")).toBe(false);
     expect(isGraphGatewayUrl(undefined)).toBe(false);
   });
@@ -98,6 +103,9 @@ describe("gateway authorization", () => {
     expect(getGraphAuthorization(STUDIO_CELO, KEY)).toBeUndefined();
     expect(
       getGraphAuthorization(GATEWAY.replace("https:", "http:"), KEY),
+    ).toBeUndefined();
+    expect(
+      getGraphAuthorization("https://gateway.thegraph.com:8443/api/x", KEY),
     ).toBeUndefined();
     expect(getGraphAuthorization("not-a-url", KEY)).toBeUndefined();
   });

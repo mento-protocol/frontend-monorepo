@@ -57,13 +57,20 @@ export const env = createEnv({
     // Optional Celo mainnet trove-history subgraph endpoint, normally
     // `https://gateway.thegraph.com/api/subgraphs/id/<SUBGRAPH_ID>`. Unset or
     // blank keeps the Subgraph Studio URL in @repo/web3 (troves-subgraph.ts).
-    // When set, Studio becomes a one-shot fallback for gateway outages.
+    // When set, Studio becomes a one-shot fallback for gateway outages. Only
+    // the exact https://gateway.thegraph.com origin is accepted, so the API
+    // key can never be routed elsewhere.
     NEXT_PUBLIC_TROVES_SUBGRAPH_URL_CELO: z.preprocess(
       (val) => (typeof val === "string" ? val.trim() || undefined : val),
       z
         .string()
         .url()
-        .startsWith("https://", "Troves subgraph URL must use https")
+        .refine(
+          (url) =>
+            URL.canParse(url) &&
+            new URL(url).origin === "https://gateway.thegraph.com",
+          "Troves subgraph URL must be on https://gateway.thegraph.com",
+        )
         .optional(),
     ),
     // The Graph API key, sent only to https://gateway.thegraph.com. Optional
