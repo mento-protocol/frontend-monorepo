@@ -5,7 +5,10 @@ import {
 } from "@mento-protocol/mento-sdk";
 import { useChainId, usePublicClient } from "wagmi";
 import { formatSubgraphTroveId } from "../subgraph-id";
-import { getTrovesSubgraphUrl } from "../troves-subgraph";
+import {
+  getTrovesSubgraphEndpoints,
+  queryTrovesSubgraph,
+} from "../troves-subgraph";
 
 // Mirrors the subgraph's TroveOperationKind enum. Order matches
 // `ITroveEvents.Operation` in the Liquity v2 fork's contracts.
@@ -167,8 +170,8 @@ export function useTroveOperations(
 ) {
   const chainId = useChainId();
   const publicClient = usePublicClient({ chainId });
-  const subgraphUrl = getTrovesSubgraphUrl(chainId);
-  const isUnsupportedChain = !subgraphUrl;
+  const subgraphEndpoints = getTrovesSubgraphEndpoints(chainId);
+  const isUnsupportedChain = !subgraphEndpoints;
   const pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE;
   const refetchInterval =
     options.refetchInterval !== undefined
@@ -223,10 +226,11 @@ export function useTroveOperations(
     queryFn: async ({ pageParam }: { pageParam: number }) => {
       const subgraphId = formatSubgraphTroveId(troveManager!, troveId!);
 
-      const response = await fetch(subgraphUrl!, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const payload = await queryTrovesSubgraph<{
+        trove: { id: string; operations: RawTroveOperation[] } | null;
+      }>(
+        subgraphEndpoints!,
+        JSON.stringify({
           query: TROVE_HISTORY_QUERY,
           variables: {
             troveId: subgraphId,
@@ -235,20 +239,7 @@ export function useTroveOperations(
             hidden: HIDDEN_KINDS,
           },
         }),
-      });
-
-      if (!response.ok) {
-        throw new Error(
-          `Troves subgraph responded ${response.status} ${response.statusText}`,
-        );
-      }
-
-      const payload = (await response.json()) as {
-        data?: {
-          trove: { id: string; operations: RawTroveOperation[] } | null;
-        };
-        errors?: Array<{ message: string }>;
-      };
+      );
 
       if (payload.errors && payload.errors.length > 0) {
         throw new Error(payload.errors.map((e) => e.message).join("; "));
