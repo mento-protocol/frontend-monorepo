@@ -30,6 +30,10 @@ test("allows the reviewed app and bridge origins in their required directives", 
     "https://executor.labsapis.com",
     "https://metamask-sdk.api.cx.metamask.io",
     "wss://metamask-sdk.api.cx.metamask.io",
+    // Trove-history subgraph: Studio today, The Graph network gateway once
+    // NEXT_PUBLIC_TROVES_SUBGRAPH_URL_CELO is set.
+    "https://api.studio.thegraph.com",
+    "https://gateway.thegraph.com",
     "https://rpc.example",
   ]) {
     assert.equal(

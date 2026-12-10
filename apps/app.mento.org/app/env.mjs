@@ -54,6 +54,22 @@ export const env = createEnv({
       (val) => (val === "" ? undefined : val),
       z.string().url().optional(),
     ),
+    // Optional Celo mainnet trove-history subgraph endpoint, normally
+    // `https://gateway.thegraph.com/api/subgraphs/id/<SUBGRAPH_ID>`. Unset or
+    // blank keeps the Subgraph Studio URL in @repo/web3 (troves-subgraph.ts).
+    // When set, Studio becomes a one-shot fallback for gateway outages.
+    NEXT_PUBLIC_TROVES_SUBGRAPH_URL_CELO: z.preprocess(
+      (val) => (typeof val === "string" ? val.trim() || undefined : val),
+      z
+        .string()
+        .url()
+        .startsWith("https://", "Troves subgraph URL must use https")
+        .optional(),
+    ),
+    // The Graph API key, sent only to https://gateway.thegraph.com. Optional
+    // because Studio endpoints are unauthenticated; the gateway rejects
+    // queries without it.
+    NEXT_PUBLIC_GRAPH_API_KEY: z.string().optional(),
   },
   /*
    * Due to how Next.js bundles environment variables on Edge and Client,
@@ -80,5 +96,8 @@ export const env = createEnv({
     NEXT_PUBLIC_MONAD_RPC_URL: process.env.NEXT_PUBLIC_MONAD_RPC_URL,
     NEXT_PUBLIC_MONAD_TESTNET_RPC_URL:
       process.env.NEXT_PUBLIC_MONAD_TESTNET_RPC_URL,
+    NEXT_PUBLIC_TROVES_SUBGRAPH_URL_CELO:
+      process.env.NEXT_PUBLIC_TROVES_SUBGRAPH_URL_CELO,
+    NEXT_PUBLIC_GRAPH_API_KEY: process.env.NEXT_PUBLIC_GRAPH_API_KEY,
   },
 });

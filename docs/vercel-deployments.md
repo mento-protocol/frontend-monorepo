@@ -1731,16 +1731,27 @@ CLI can retrieve. `sensitive-non-exportable` means the value is marked Sensitive
 and cannot be read after creation; it must be supplied from GitHub at the narrow
 scope documented below.
 
-| Target  | Variable                         | Required environments     | CI classification          |
-| ------- | -------------------------------- | ------------------------- | -------------------------- |
-| app     | `NEXT_PUBLIC_STORAGE_URL`        | preview, production       | `vercel-pull`              |
-| app     | `NEXT_PUBLIC_WALLET_CONNECT_ID`  | preview, production       | `vercel-pull`              |
-| app     | `NEXT_PUBLIC_SENTRY_DSN_SWAP`    | preview, production       | `vercel-pull`              |
-| app     | `SENTRY_AUTH_TOKEN`              | production semantics only | `sensitive-non-exportable` |
-| reserve | `NEXT_PUBLIC_STORAGE_URL`        | preview, production       | `vercel-pull`              |
-| reserve | `NEXT_PUBLIC_ANALYTICS_API_URL`  | preview, production       | `vercel-pull`              |
-| reserve | `NEXT_PUBLIC_SENTRY_DSN_RESERVE` | preview, production       | `vercel-pull`              |
-| reserve | `SENTRY_AUTH_TOKEN`              | production semantics only | `sensitive-non-exportable` |
+| Target  | Variable                               | Required environments     | CI classification          |
+| ------- | -------------------------------------- | ------------------------- | -------------------------- |
+| app     | `NEXT_PUBLIC_STORAGE_URL`              | preview, production       | `vercel-pull`              |
+| app     | `NEXT_PUBLIC_WALLET_CONNECT_ID`        | preview, production       | `vercel-pull`              |
+| app     | `NEXT_PUBLIC_SENTRY_DSN_SWAP`          | preview, production       | `vercel-pull`              |
+| app     | `SENTRY_AUTH_TOKEN`                    | production semantics only | `sensitive-non-exportable` |
+| app     | `NEXT_PUBLIC_GRAPH_API_KEY`            | optional                  | `vercel-pull`              |
+| app     | `NEXT_PUBLIC_TROVES_SUBGRAPH_URL_CELO` | optional                  | `vercel-pull`              |
+| reserve | `NEXT_PUBLIC_STORAGE_URL`              | preview, production       | `vercel-pull`              |
+| reserve | `NEXT_PUBLIC_ANALYTICS_API_URL`        | preview, production       | `vercel-pull`              |
+| reserve | `NEXT_PUBLIC_SENTRY_DSN_RESERVE`       | preview, production       | `vercel-pull`              |
+| reserve | `SENTRY_AUTH_TOKEN`                    | production semantics only | `sensitive-non-exportable` |
+
+App's two optional rows switch the Celo mainnet trove-history subgraph from
+Subgraph Studio to The Graph network gateway. Unset or empty keeps Studio.
+`NEXT_PUBLIC_TROVES_SUBGRAPH_URL_CELO` takes
+`https://gateway.thegraph.com/api/subgraphs/id/<SUBGRAPH_ID>`; Studio then
+becomes a one-shot fallback. The key is sent only to the https gateway host.
+The Governance keys below are scoped to Governance domains and subgraphs, so
+App needs a key that allows `app.mento.org`, `*-mentolabs.vercel.app` and the
+troves subgraph before the switch is set.
 
 UI's `NEXT_PUBLIC_STORAGE_URL` row was removed with that target (ADR 0018).
 The showcase's CI and visual-regression builds read the value from the

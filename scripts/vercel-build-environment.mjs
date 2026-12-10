@@ -39,6 +39,13 @@ const TARGET_VARIABLES = {
     pullable("NEXT_PUBLIC_STORAGE_URL"),
     pullable("NEXT_PUBLIC_WALLET_CONNECT_ID"),
     pullable("NEXT_PUBLIC_SENTRY_DSN_SWAP", { allowEmpty: true }),
+    // Trove-history subgraph switch to The Graph network gateway. Both are
+    // optional: unset keeps Celo mainnet on Subgraph Studio.
+    pullable("NEXT_PUBLIC_GRAPH_API_KEY", { allowEmpty: true, optional: true }),
+    pullable("NEXT_PUBLIC_TROVES_SUBGRAPH_URL_CELO", {
+      allowEmpty: true,
+      optional: true,
+    }),
     sensitive("SENTRY_AUTH_TOKEN", {
       environments: ["production"],
       githubScope: "vercel-cli-production environment; app build step only",

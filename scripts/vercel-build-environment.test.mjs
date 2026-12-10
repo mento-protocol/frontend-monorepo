@@ -532,3 +532,44 @@ test("unsupported target/environment combinations fail before validation", () =>
   assert.throws(() => getVercelBuildRequirements("unknown", "preview"));
   assert.throws(() => getVercelBuildRequirements("app", "v3"));
 });
+
+// The trove-history subgraph switch is optional: an unset variable keeps the
+// app on Subgraph Studio, so neither name may become a required build input,
+// but a configured value must cross the candidate environment boundary.
+for (const environment of ["preview", "production"]) {
+  test(`app ${environment} carries the optional troves subgraph switch through materialization`, () => {
+    for (const name of [
+      "NEXT_PUBLIC_GRAPH_API_KEY",
+      "NEXT_PUBLIC_TROVES_SUBGRAPH_URL_CELO",
+    ]) {
+      for (const value of [
+        undefined,
+        "",
+        name === "NEXT_PUBLIC_GRAPH_API_KEY"
+          ? "graph-key-fixture"
+          : "https://gateway.thegraph.com/api/subgraphs/id/TestSubgraphId",
+      ]) {
+        const values = validValues("app", environment);
+        delete values[name];
+        if (value !== undefined) values[name] = value;
+        const selected = selectVercelPulledEnvironment({
+          target: "app",
+          environment,
+          pulledValues: values,
+        });
+        const restored = parseVercelPulledEnvironment(
+          serializeVercelPulledEnvironment(selected),
+        );
+        assert.equal(restored[name], value);
+        assert.equal(Object.hasOwn(restored, name), value !== undefined);
+        assert.doesNotThrow(() =>
+          validateVercelBuildEnvironment({
+            target: "app",
+            environment,
+            values,
+          }),
+        );
+      }
+    }
+  });
+}
