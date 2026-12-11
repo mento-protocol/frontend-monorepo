@@ -1736,6 +1736,7 @@ scope documented below.
 | app     | `NEXT_PUBLIC_STORAGE_URL`        | preview, production       | `vercel-pull`              |
 | app     | `NEXT_PUBLIC_WALLET_CONNECT_ID`  | preview, production       | `vercel-pull`              |
 | app     | `NEXT_PUBLIC_SENTRY_DSN_SWAP`    | preview, production       | `vercel-pull`              |
+| app     | `NEXT_PUBLIC_GRAPH_API_KEY`      | preview, production       | `vercel-pull`              |
 | app     | `SENTRY_AUTH_TOKEN`              | production semantics only | `sensitive-non-exportable` |
 | reserve | `NEXT_PUBLIC_STORAGE_URL`        | preview, production       | `vercel-pull`              |
 | reserve | `NEXT_PUBLIC_ANALYTICS_API_URL`  | preview, production       | `vercel-pull`              |

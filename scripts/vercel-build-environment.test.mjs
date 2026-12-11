@@ -218,6 +218,7 @@ test("Vercel-pulled files are loaded before explicit workflow values", () => {
         "NEXT_PUBLIC_STORAGE_URL=https://pulled.example",
         "NEXT_PUBLIC_WALLET_CONNECT_ID=pulled-wallet",
         "NEXT_PUBLIC_SENTRY_DSN_SWAP=",
+        "NEXT_PUBLIC_GRAPH_API_KEY=graph-key",
         "VERCEL_ENV=pulled-wrong-value",
       ].join("\n"),
     );
@@ -232,6 +233,7 @@ test("Vercel-pulled files are loaded before explicit workflow values", () => {
         NEXT_PUBLIC_STORAGE_URL: "https://pulled.example",
         NEXT_PUBLIC_WALLET_CONNECT_ID: "pulled-wallet",
         NEXT_PUBLIC_SENTRY_DSN_SWAP: "",
+        NEXT_PUBLIC_GRAPH_API_KEY: "graph-key",
         VERCEL_ENV: "preview",
       },
     );
@@ -250,6 +252,7 @@ test("materialization selects only declared vercel-pull values", () => {
       NEXT_PUBLIC_STORAGE_URL: "https://storage.example/path?a=1#section",
       NEXT_PUBLIC_WALLET_CONNECT_ID: "wallet id with spaces",
       NEXT_PUBLIC_SENTRY_DSN_SWAP: "",
+      NEXT_PUBLIC_GRAPH_API_KEY: "graph-key",
       SENTRY_AUTH_TOKEN: sensitiveSentinel,
       ETHERSCAN_API_KEY: sensitiveSentinel,
       UNKNOWN_VARIABLE: unknownSentinel,
@@ -259,6 +262,7 @@ test("materialization selects only declared vercel-pull values", () => {
     NEXT_PUBLIC_STORAGE_URL: "https://storage.example/path?a=1#section",
     NEXT_PUBLIC_WALLET_CONNECT_ID: "wallet id with spaces",
     NEXT_PUBLIC_SENTRY_DSN_SWAP: "",
+    NEXT_PUBLIC_GRAPH_API_KEY: "graph-key",
   });
   const serialized = serializeVercelPulledEnvironment(selected);
   assert.deepEqual(parseVercelPulledEnvironment(serialized), selected);
@@ -309,6 +313,7 @@ test("selection rejects missing, empty, oversized, and controlled required value
     NEXT_PUBLIC_STORAGE_URL: "https://storage.example",
     NEXT_PUBLIC_WALLET_CONNECT_ID: "wallet-id",
     NEXT_PUBLIC_SENTRY_DSN_SWAP: "",
+    NEXT_PUBLIC_GRAPH_API_KEY: "graph-key",
   };
   for (const [name, value] of [
     ["NEXT_PUBLIC_STORAGE_URL", undefined],

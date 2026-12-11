@@ -5,7 +5,10 @@ import {
 } from "@mento-protocol/mento-sdk";
 import { useChainId, usePublicClient } from "wagmi";
 import { formatSubgraphTroveId } from "../subgraph-id";
-import { getTrovesSubgraphUrl } from "../troves-subgraph";
+import {
+  getGraphAuthorization,
+  getTrovesSubgraphUrl,
+} from "../troves-subgraph";
 
 // Mirrors the subgraph's TroveOperationKind enum. Order matches
 // `ITroveEvents.Operation` in the Liquity v2 fork's contracts.
@@ -223,9 +226,13 @@ export function useTroveOperations(
     queryFn: async ({ pageParam }: { pageParam: number }) => {
       const subgraphId = formatSubgraphTroveId(troveManager!, troveId!);
 
+      const authorization = getGraphAuthorization(subgraphUrl);
       const response = await fetch(subgraphUrl!, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(authorization && { Authorization: authorization }),
+        },
         body: JSON.stringify({
           query: TROVE_HISTORY_QUERY,
           variables: {

@@ -19,6 +19,11 @@ export const env = createEnv({
     NEXT_PUBLIC_STORAGE_URL: z.string().url(),
     NEXT_PUBLIC_WALLET_CONNECT_ID: z.string(),
     NEXT_PUBLIC_SENTRY_DSN_SWAP: z.string(),
+    // The Graph gateway key for the troves subgraph (trove Activity panel).
+    // Public browser configuration; Vercel preview/production builds require
+    // it (scripts/vercel-build-environment.mjs). Empty locally means the
+    // Activity panel shows its error state on Celo mainnet.
+    NEXT_PUBLIC_GRAPH_API_KEY: z.string().optional().default(""),
     NEXT_PUBLIC_ENABLE_DEBUG: z
       .enum(["true", "false"])
       .optional()
@@ -66,6 +71,7 @@ export const env = createEnv({
     NEXT_PUBLIC_WALLET_CONNECT_ID: process.env.NEXT_PUBLIC_WALLET_CONNECT_ID,
     SENTRY_AUTH_TOKEN: process.env.SENTRY_AUTH_TOKEN,
     NEXT_PUBLIC_SENTRY_DSN_SWAP: process.env.NEXT_PUBLIC_SENTRY_DSN_SWAP,
+    NEXT_PUBLIC_GRAPH_API_KEY: process.env.NEXT_PUBLIC_GRAPH_API_KEY,
     NEXT_PUBLIC_ENABLE_DEBUG: process.env.NEXT_PUBLIC_ENABLE_DEBUG,
     NEXT_PUBLIC_USE_FORK: process.env.NEXT_PUBLIC_USE_FORK,
     NEXT_PUBLIC_E2E_TEST: process.env.NEXT_PUBLIC_E2E_TEST,
