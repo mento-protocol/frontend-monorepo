@@ -5,9 +5,9 @@ import { ChainButton, ConnectButton } from "@repo/web3";
 import { useTheme } from "next-themes";
 import { useAtomValue } from "jotai";
 import { Button, cn, Logo } from "@mento-protocol/ui";
-import { ArrowUpRight, Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 import { type AppTab, activeTabAtom } from "@/atoms/navigation";
-import { useSwapAggregator } from "@/hooks/use-swap-aggregator";
+import { SwapMenu } from "./swap-menu";
 import { useRef, useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -59,7 +59,6 @@ const tabs: { value: AppTab; label: string }[] = [
 export function Header() {
   const atomTab = useAtomValue(activeTabAtom);
   const pathname = usePathname();
-  const swapAggregator = useSwapAggregator();
   const navRef = useRef<HTMLElement>(null);
   const [indicatorStyle, setIndicatorStyle] = useState({ left: 0, width: 0 });
 
@@ -152,21 +151,9 @@ export function Header() {
                 {tab.label}
               </Link>
             ))}
-            {/* Swapping moved to an external aggregator chosen by the selected
-                chain; this leaves the app, so it is a plain external link
-                rather than a tab. */}
-            <a
-              href={swapAggregator.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="pb-1 text-md font-medium gap-0.5 relative z-10 flex items-center text-muted-foreground transition-colors outline-none hover:text-foreground"
-            >
-              Swap
-              <ArrowUpRight className="size-4" aria-hidden="true" />
-              <span className="sr-only">
-                (opens {swapAggregator.name} in a new tab)
-              </span>
-            </a>
+            {/* Swapping happens on an external aggregator that depends on
+                the chain, so Swap opens a per-chain menu rather than a tab. */}
+            <SwapMenu />
             {/* Sliding underline indicator */}
             <div
               className="bottom-0 h-0.5 ease-out absolute bg-primary transition-all duration-300"
