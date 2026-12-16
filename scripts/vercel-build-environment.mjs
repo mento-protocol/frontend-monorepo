@@ -39,6 +39,7 @@ const TARGET_VARIABLES = {
     pullable("NEXT_PUBLIC_STORAGE_URL"),
     pullable("NEXT_PUBLIC_WALLET_CONNECT_ID"),
     pullable("NEXT_PUBLIC_SENTRY_DSN_SWAP", { allowEmpty: true }),
+    pullable("NEXT_PUBLIC_GRAPH_API_KEY"),
     sensitive("SENTRY_AUTH_TOKEN", {
       environments: ["production"],
       githubScope: "vercel-cli-production environment; app build step only",
