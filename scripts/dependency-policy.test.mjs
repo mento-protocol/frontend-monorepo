@@ -948,28 +948,10 @@ test("the OSV head scan refuses inputs that leave the candidate checkout", () =>
 
 test("pnpm release-age exclusions stay exact and bounded", () => {
   const workspace = yaml("pnpm-workspace.yaml");
-  const turboReleaseAgeExclusions = [
-    "turbo@2.10.11",
-    "@turbo/darwin-64@2.10.11",
-    "@turbo/darwin-arm64@2.10.11",
-    "@turbo/linux-64@2.10.11",
-    "@turbo/linux-arm64@2.10.11",
-    "@turbo/windows-64@2.10.11",
-    "@turbo/windows-arm64@2.10.11",
-  ];
 
-  assert.deepEqual(
-    workspace.minimumReleaseAgeExclude,
-    turboReleaseAgeExclusions,
-  );
-
-  const lockfile = yaml("pnpm-lock.yaml");
-  for (const packageSelector of turboReleaseAgeExclusions) {
-    assert.ok(
-      lockfile.packages[packageSelector],
-      `remove the release-age exclusion when ${packageSelector} leaves the reviewed lockfile`,
-    );
-  }
+  // turbo@2.10.11 left the reviewed lockfile, so its release-age exclusions
+  // were removed. Any new exclusion must be added here with its lock entries.
+  assert.equal(workspace.minimumReleaseAgeExclude, undefined);
 });
 
 test("Wormhole Connect owns isolated UI dependencies", () => {
@@ -984,7 +966,7 @@ test("Wormhole Connect owns isolated UI dependencies", () => {
   const wormholeSnapshots = Object.entries(lockfile.snapshots).filter(([key]) =>
     key.startsWith("@wormhole-foundation/wormhole-connect@6.0.0("),
   );
-  const approvedResolvedLucide = /^1\.73\.0(?:\(|$)/u;
+  const approvedResolvedLucide = /^1\.91\.0(?:\(|$)/u;
   const widgetResolvedLucide = /^0\.554\.0(?:\(|$)/u;
   const widgetOnlyUiDependencies = [
     "@emotion/react",
@@ -1002,8 +984,8 @@ test("Wormhole Connect owns isolated UI dependencies", () => {
     "^6.0.0",
   );
   assert.equal(appManifest.dependencies["lucide-react"], "catalog:");
-  assert.equal(uiManifest.dependencies["lucide-react"], "^1.73.0");
-  assert.equal(workspace.catalog["lucide-react"], "^1.73.0");
+  assert.equal(uiManifest.dependencies["lucide-react"], "^1.91.0");
+  assert.equal(workspace.catalog["lucide-react"], "^1.91.0");
   assert.equal(appLucide.specifier, "catalog:");
   assert.match(appLucide.version, approvedResolvedLucide);
   assert.equal(
