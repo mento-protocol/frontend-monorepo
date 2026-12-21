@@ -55,8 +55,8 @@ catalogs:
       specifier: ^10.1.8
       version: 10.1.8
     jotai:
-      specifier: ^2.20.2
-      version: 2.20.2
+      specifier: ^2.20.3
+      version: 2.20.3
     lucide-react:
       specifier: ^1.73.0
       version: 1.73.0
@@ -276,7 +276,7 @@ importers:
         version: 6.0.0(cc53e7b35ea366a8ad7f57eaa970bfd1)
       jotai:
         specifier: 'catalog:'
-        version: 2.20.2(@babel/core@7.29.7)(@babel/template@7.29.7)(@types/react@19.3.3)(react@19.3.1)
+        version: 2.20.3(@babel/core@7.29.7)(@babel/template@7.29.7)(@types/react@19.3.3)(react@19.3.1)
       lucide-react:
         specifier: 'catalog:'
         version: 1.73.0(@types/react@19.3.3)(react@19.3.1)
@@ -908,7 +908,7 @@ importers:
         version: 11.1.5
       jotai:
         specifier: 'catalog:'
-        version: 2.20.2(@babel/core@7.29.7)(@babel/template@7.29.7)(@types/react@19.3.3)(react@19.3.1)
+        version: 2.20.3(@babel/core@7.29.7)(@babel/template@7.29.7)(@types/react@19.3.3)(react@19.3.1)
       lucide-react:
         specifier: 'catalog:'
         version: 1.73.0(@types/react@19.3.3)(react@19.3.1)
@@ -10483,8 +10483,8 @@ packages:
   jose@6.2.8:
     resolution: {integrity: sha512-Bsdjwm3Qsd/P0jR+BHDe3LytDfY7WBq2HmCCLIwuVRHMuEC9ae7/R474GIUdF1NgCyZjzVo/A9DOiOBtXq8ZoQ==}
 
-  jotai@2.20.2:
-    resolution: {integrity: sha512-aHB4CNb9qRcyf0mwSB6EO5bCGAjx8cTwFgOFCE2leOnTzqACbnSWG8XoWB3LxCT1Qoj03I1OWAHszDmN4uHb/w==}
+  jotai@2.20.3:
+    resolution: {integrity: sha512-N8L9FUbeGDP+0qNJw1FebOxt+5hk+jTOwUA2LlRE4C081jUcY6F1T/FSETp4DT2/INMtiSRZyNm2D+yZdzrSgA==}
     engines: {node: '>=12.20.0'}
     peerDependencies:
       '@babel/core': '>=7.29.6 <8'
@@ -27534,7 +27534,7 @@ snapshots:
 
   jose@6.2.8: {}
 
-  jotai@2.20.2(@babel/core@7.29.7)(@babel/template@7.29.7)(@types/react@19.3.3)(react@19.3.1):
+  jotai@2.20.3(@babel/core@7.29.7)(@babel/template@7.29.7)(@types/react@19.3.3)(react@19.3.1):
     optionalDependencies:
       '@babel/core': 7.29.7
       '@babel/template': 7.29.7
