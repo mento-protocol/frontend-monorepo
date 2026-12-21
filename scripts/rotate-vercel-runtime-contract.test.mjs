@@ -202,6 +202,23 @@ test("a pnpm that cannot be obtained or reports another version fails before ins
   assert.equal(calls.length, 1);
 });
 
+test("rotation regenerates through the pinned pnpm by default", () => {
+  withRepositoryCopy((root) => {
+    const pin = pinnedPnpmVersion(
+      readJson(root, "package.json").packageManager,
+    );
+    const { calls, run } = recordingRun(`${pin}\n`);
+    rotateVercelCliRuntimeContract({ repositoryRoot: root, run });
+    assert.deepEqual(
+      calls.map(({ command, args, cwd }) => [command, args.slice(0, 3), cwd]),
+      [
+        ["npx", ["--yes", `pnpm@${pin}`, "--version"], join(root, RUNTIME)],
+        ["npx", ["--yes", `pnpm@${pin}`, "install"], join(root, RUNTIME)],
+      ],
+    );
+  });
+});
+
 test("rotation passes the root pin to the installer and refuses a missing pin before writing", () => {
   withRepositoryCopy((root) => {
     const expected = pinnedPnpmVersion(

@@ -127,11 +127,14 @@ export function regenerateRuntimeLockfile(
  * @param {object} options
  * @param {string} options.repositoryRoot
  * @param {(runtimeRoot: string, options: { pnpmVersion: string }) => void} [options.install] lockfile regenerator
+ * @param {typeof execFileSync} [options.run] process runner for the default regenerator
  * @returns {{ overridesChanged: boolean, changes: string[] }}
  */
 export function rotateVercelCliRuntimeContract({
   repositoryRoot,
-  install = regenerateRuntimeLockfile,
+  run = execFileSync,
+  install = (runtimeRoot, { pnpmVersion }) =>
+    regenerateRuntimeLockfile(runtimeRoot, { pnpmVersion, run }),
 }) {
   const paths = runtimePaths(repositoryRoot);
   const rootPackage = readJson(paths.rootPackageJsonPath);
