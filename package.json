@@ -70,7 +70,7 @@
     "@types/node": "catalog:",
     "eslint": "catalog:",
     "eslint-config-prettier": "catalog:",
-    "knip": "^6.56.0",
+    "knip": "^6.31.0",
     "mvdan-sh": "0.10.1",
     "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
