@@ -57,7 +57,7 @@
     "@graphql-codegen/typescript-operations": "^6.2.0",
     "@graphql-codegen/typescript-react-apollo": "^6.0.1",
     "@mento-protocol/mento-sdk": "catalog:",
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.66.0",
     "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@repo/vitest-config": "workspace:*",
