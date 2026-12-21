@@ -17,11 +17,11 @@ catalog:
   "@vercel/analytics": ^2.0.1
   concurrently: ^10.0.7
   esbuild-plugin-preserve-directives: ^0.0.11
-  eslint: ^10.16.0
+  eslint: ^10.17.0
   eslint-config-prettier: ^10.1.8
-  jotai: ^2.20.2
+  jotai: ^2.20.3
   lucide-react: ^1.73.0
-  next: ^16.4.6
+  next: ^16.5.1
   next-themes: ^0.4.6
   pino-pretty: ^13.2.0
   postcss: 8.5.33
@@ -33,7 +33,7 @@ catalog:
   tsup: ^8.5.1
   typescript: ^6.0.3
   typescript-eslint: ^8.72.2
-  viem: ^2.58.10
+  viem: ^2.58.13
   wagmi: ^2.16.9
   zod: ^4.6.7
   vitest: 5.1.2
