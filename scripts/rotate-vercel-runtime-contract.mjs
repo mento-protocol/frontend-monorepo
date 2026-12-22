@@ -6,7 +6,12 @@
  *   1. Copy the root `pnpm.overrides` into
  *      `scripts/vercel-cli-runtime/package.json`.
  *   2. Regenerate the runtime lockfile with
- *      `pnpm install --lockfile-only --ignore-workspace`.
+ *      `pnpm install --lockfile-only --ignore-workspace`, run as the exact
+ *      pnpm the root `packageManager` pins (via `npx pnpm@<pin>`). The
+ *      runtime manifest cannot carry its own `packageManager` (the contract
+ *      admits only its reviewed keys), so a bare `pnpm` from PATH would be
+ *      whatever the host has, and another pnpm major rewrites the lockfile
+ *      (chapati23/Giskard#1636).
  *   3. Recompute `lockfileSha256`, `manifestSha256`, `overridesSha256` and
  *      `runtimeDependenciesSha256` in `contract.json`.
  *   4. Check the result with `assertVercelCliRuntimeContract`.
@@ -56,8 +61,63 @@ function runtimePaths(repositoryRoot) {
   };
 }
 
-function regenerateRuntimeLockfile(runtimeRoot) {
-  execFileSync("pnpm", ["install", "--lockfile-only", "--ignore-workspace"], {
+const PINNED_PNPM =
+  /^pnpm@((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))(?:\+[\w.=/-]+)?$/u;
+
+/**
+ * The exact pnpm version from a root `packageManager` value such as
+ * `pnpm@10.34.5` or `pnpm@10.34.5+sha512.<hash>`.
+ * @param {unknown} packageManager
+ * @returns {string}
+ */
+export function pinnedPnpmVersion(packageManager) {
+  const match =
+    typeof packageManager === "string"
+      ? PINNED_PNPM.exec(packageManager)
+      : null;
+  if (match === null) {
+    throw new Error(
+      `Root package.json packageManager must pin an exact pnpm version (pnpm@x.y.z); got ${JSON.stringify(packageManager)}`,
+    );
+  }
+  return match[1];
+}
+
+/**
+ * Regenerate the runtime lockfile with exactly `pnpmVersion`, never the pnpm
+ * on PATH. Fails before installing when that pnpm cannot be obtained or
+ * reports another version.
+ * @param {string} runtimeRoot
+ * @param {object} options
+ * @param {string} options.pnpmVersion
+ * @param {typeof execFileSync} [options.run]
+ */
+export function regenerateRuntimeLockfile(
+  runtimeRoot,
+  { pnpmVersion, run = execFileSync },
+) {
+  const pnpm = ["--yes", `pnpm@${pnpmVersion}`];
+  let reported;
+  try {
+    reported = String(
+      run("npx", [...pnpm, "--version"], {
+        cwd: runtimeRoot,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "inherit"],
+      }),
+    ).trim();
+  } catch (error) {
+    throw new Error(
+      `Could not run pnpm@${pnpmVersion} (root packageManager) via npx: ${error.message}`,
+      { cause: error },
+    );
+  }
+  if (reported !== pnpmVersion) {
+    throw new Error(
+      `npx pnpm@${pnpmVersion} reported version ${reported}; refusing to regenerate the runtime lockfile`,
+    );
+  }
+  run("npx", [...pnpm, "install", "--lockfile-only", "--ignore-workspace"], {
     cwd: runtimeRoot,
     stdio: "inherit",
   });
@@ -66,15 +126,20 @@ function regenerateRuntimeLockfile(runtimeRoot) {
 /**
  * @param {object} options
  * @param {string} options.repositoryRoot
- * @param {(runtimeRoot: string) => void} [options.install] lockfile regenerator
+ * @param {(runtimeRoot: string, options: { pnpmVersion: string }) => void} [options.install] lockfile regenerator
+ * @param {typeof execFileSync} [options.run] process runner for the default regenerator
  * @returns {{ overridesChanged: boolean, changes: string[] }}
  */
 export function rotateVercelCliRuntimeContract({
   repositoryRoot,
-  install = regenerateRuntimeLockfile,
+  run = execFileSync,
+  install = (runtimeRoot, { pnpmVersion }) =>
+    regenerateRuntimeLockfile(runtimeRoot, { pnpmVersion, run }),
 }) {
   const paths = runtimePaths(repositoryRoot);
-  const rootOverrides = readJson(paths.rootPackageJsonPath).pnpm?.overrides;
+  const rootPackage = readJson(paths.rootPackageJsonPath);
+  const pnpmVersion = pinnedPnpmVersion(rootPackage.packageManager);
+  const rootOverrides = rootPackage.pnpm?.overrides;
   const runtimePackage = readJson(paths.packageJsonPath);
   const overridesChanged = !isDeepStrictEqual(
     runtimePackage.pnpm?.overrides,
@@ -85,7 +150,7 @@ export function rotateVercelCliRuntimeContract({
     writeJson(paths.packageJsonPath, runtimePackage);
   }
 
-  install(paths.runtimeRoot);
+  install(paths.runtimeRoot, { pnpmVersion });
 
   const contract = readJson(paths.contractPath);
   const next = {

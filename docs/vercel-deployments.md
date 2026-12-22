@@ -1392,7 +1392,9 @@ native Vercel:
   that changes any root override therefore also mirrors it into the runtime
   manifest, regenerates the runtime lockfile, and refreshes all three digests.
   `pnpm vercel:cli-runtime:rotate` does all three and then runs the contract
-  check; review the regenerated runtime lockfile with `pnpm lockfile:edge-diff
+  check. It regenerates the lockfile with the exact pnpm that the root
+  `packageManager` pins, run through `npx`, never the pnpm on PATH, and stops
+  if that version cannot be run; review the regenerated runtime lockfile with `pnpm lockfile:edge-diff
 --lockfile scripts/vercel-cli-runtime/pnpm-lock.yaml`. A missed step makes
   `pnpm test:ci:vercel` and the preview's `check-candidate-versions` fail with `Trusted Vercel CLI runtime manifest is not exact`,
   `… lockfile is not exact`, or `… lockfile and overrides are not an approved
