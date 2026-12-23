@@ -13,7 +13,7 @@ We actively support and provide security updates for the following versions:
 
 If you discover a security vulnerability, please **do not** report it publicly. Instead, please follow these steps:
 
-1. **Email us directly** at [eng@mento.org](mailto:eng@mento.org) with details about the vulnerability
+1. **Email us directly** at [eng@mentolabs.xyz](mailto:eng@mentolabs.xyz) with details about the vulnerability
 2. Include as much information as possible:
    - Description of the vulnerability
    - Steps to reproduce
