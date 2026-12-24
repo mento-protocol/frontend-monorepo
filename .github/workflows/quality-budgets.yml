@@ -54,10 +54,54 @@ jobs:
         with:
           persist-credentials: false
 
+      # Only an explicit `run_budgets=false` from the base commit's planner
+      # skips work. A push, a dispatch, a failed fetch, a base without this
+      # planner output, and a planner error all run the full budgets.
+      - name: Plan the budgets
+        id: plan
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          run_budgets=true
+          reason=full-budgets
+          planner=scripts/ci-change-plan.mjs
+          trusted_planner="$RUNNER_TEMP/ci-change-plan.mjs"
+          changed_paths="$RUNNER_TEMP/changed-paths"
+
+          if [[ "$EVENT_NAME" == "pull_request" ]] &&
+            git fetch --no-tags --depth=1 origin "$BASE_SHA" &&
+            git show "$BASE_SHA:$planner" > "$trusted_planner" &&
+            git diff --no-renames --name-only -z "$BASE_SHA" HEAD > "$changed_paths" &&
+            plan="$(node "$trusted_planner" --null < "$changed_paths")" &&
+            grep -qx 'run_budgets=false' <<< "$plan"; then
+            run_budgets=false
+            reason=no-coverage-or-bundle-input-changed
+          fi
+
+          echo "run_budgets=$run_budgets" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Quality budgets plan"
+            echo
+            echo "- Measure coverage and bundles: \`$run_budgets\`"
+            echo "- Reason: \`$reason\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # The structure tests read workflows and scripts, so a skipped
+      # measurement still runs them. They need no installed dependency.
+      - name: Run the zero-network self-tests only
+        if: steps.plan.outputs.run_budgets == 'false'
+        run: node --run quality:budgets:test
+
       - name: Install pnpm dependencies
+        if: steps.plan.outputs.run_budgets != 'false'
         uses: ./.github/actions/pnpm-install
         with:
           cache: ${{ env.ALLOW_REPOSITORY_CREDENTIALS == 'true' }}
 
       - name: Enforce coverage and production bundle budgets
+        if: steps.plan.outputs.run_budgets != 'false'
         run: pnpm quality:budgets

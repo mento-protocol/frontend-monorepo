@@ -26,6 +26,7 @@ test("skips expensive quality jobs for documentation-only changes", () => {
   assert.deepEqual(planCiForPaths(["README.md", "docs/wallet-testing.md"]), {
     changedCount: 2,
     reason: "documentation-only",
+    runBudgets: false,
     runQuality: false,
   });
 });
@@ -60,8 +61,89 @@ test("fails safe to full quality for an empty or unusable diff", () => {
   assert.deepEqual(planCiForPaths([]), {
     changedCount: 0,
     reason: "empty-diff-full-quality",
+    runBudgets: true,
     runQuality: true,
   });
+});
+
+test("skips the budgets for paths that no coverage run or bundle reads", () => {
+  for (const path of [
+    "README.md",
+    "docs/diagram.svg",
+    ".github/workflows/claude.yml",
+    ".github/workflows/ci.yml",
+    ".github/actions/vercel-protected-runtime/action.yml",
+    "scripts/vercel-main-provider-cli.mjs",
+    "scripts/vercel-cli-runtime/pnpm-lock.yaml",
+    "scripts/plan-vercel-deployments.mjs",
+    "scripts/rotate-vercel-runtime-contract.mjs",
+  ]) {
+    assert.equal(planCiForPaths([path]).runBudgets, false, path);
+  }
+});
+
+test("runs the budgets for every input and for every unknown path", () => {
+  for (const path of [
+    "apps/app.mento.org/app/page.tsx",
+    "packages/web3/src/index.ts",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "turbo.json",
+    ".npmrc",
+    "patches/jayson@4.3.0.patch",
+    ".github/workflows/quality-budgets.yml",
+    ".github/actions/pnpm-install/action.yml",
+    "scripts/check-bundle-size.mjs",
+    "scripts/ci-change-plan.mjs",
+    "scripts/some-new-script.mjs",
+    "some-new-file",
+  ]) {
+    assert.equal(planCiForPaths([path]).runBudgets, true, path);
+    assert.equal(
+      planCiForPaths(["README.md", path]).runBudgets,
+      true,
+      `README.md + ${path}`,
+    );
+  }
+});
+
+test("runs the budgets for every root file an app or package refers to", () => {
+  const sources = execFileSync(
+    "git",
+    [
+      "ls-files",
+      "-z",
+      "--",
+      ...["ts", "tsx", "js", "mjs", "cjs", "json", "css"].flatMap(
+        (extension) => [`apps/*.${extension}`, `packages/*.${extension}`],
+      ),
+    ],
+    { cwd: repoRoot, encoding: "utf8" },
+  )
+    .split("\0")
+    .filter(Boolean);
+  const references = new Set();
+  for (const source of sources) {
+    const text = readFileSync(join(repoRoot, source), "utf8");
+    for (const [, target] of text.matchAll(
+      /(?:(?:\.\.\/)+|\$TURBO_ROOT\$\/)((?:scripts|docs|\.github)\/[\w./-]+)/g,
+    )) {
+      references.add(target);
+    }
+  }
+
+  assert.ok(
+    references.has("scripts/security-headers.mjs"),
+    "the scan must find the known root import",
+  );
+  for (const path of references) {
+    assert.equal(
+      planCiForPaths([path]).runBudgets,
+      true,
+      `${path} is a build input, so a change to it must run the budgets`,
+    );
+  }
 });
 
 test("CLI parses the NUL-delimited git diff format used by CI", () => {
@@ -72,6 +154,7 @@ test("CLI parses the NUL-delimited git diff format used by CI", () => {
   });
 
   assert.match(output, /^run_quality=false$/m);
+  assert.match(output, /^run_budgets=false$/m);
   assert.match(output, /^changed_count=2$/m);
   assert.match(output, /^reason=documentation-only$/m);
 });
@@ -84,6 +167,7 @@ test("CLI fails safe when stdin is empty", () => {
   });
 
   assert.match(output, /^run_quality=true$/m);
+  assert.match(output, /^run_budgets=true$/m);
   assert.match(output, /^reason=empty-diff-full-quality$/m);
 });
 
@@ -132,6 +216,7 @@ test("rename from source into docs still runs full quality", () => {
     );
 
     assert.match(output, /^run_quality=true$/m);
+    assert.match(output, /^run_budgets=true$/m);
     assert.match(output, /^changed_count=2$/m);
     assert.match(output, /^reason=code-or-policy-change$/m);
   } finally {

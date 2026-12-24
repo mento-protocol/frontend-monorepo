@@ -6,6 +6,14 @@ floors, production Next.js builds, and gzip-compressed client-route budgets.
 It deliberately lives outside the legacy `CI/CD` workflow so the budgets can be
 made required or tuned independently.
 
+A pull request that changes only paths no coverage run or bundle reads skips the
+coverage and build steps: Markdown and `docs/**`, `.github/**` except this
+workflow and the pnpm install action, and the Vercel deployment scripts. The job
+still reports and still runs the self-tests. `scripts/ci-change-plan.mjs` owns
+that list, and the workflow runs the copy from the base commit. Every other
+path, every planning error, and every `main` push runs the full budgets. The run
+summary says whether the budgets were measured.
+
 ## Commands
 
 ```bash

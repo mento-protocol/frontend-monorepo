@@ -9,6 +9,26 @@ function isDocumentationPath(path) {
   return path.startsWith("docs/") || path.endsWith(".md");
 }
 
+// Paths that no coverage run and no production bundle reads. The list names
+// what is safe to ignore, so a new or unknown path always runs the budgets.
+// Scripts are listed by prefix because the apps import other root scripts
+// (security headers, sharp tracing) at build time.
+const BUDGET_NEUTRAL_SCRIPT =
+  /^scripts\/(?:vercel-|plan-vercel-|rotate-vercel-)/;
+const BUDGET_WORKFLOW = ".github/workflows/quality-budgets.yml";
+const INSTALL_ACTION_DIRECTORY = ".github/actions/pnpm-install/";
+
+function isBudgetNeutralPath(path) {
+  if (path === BUDGET_WORKFLOW || path.startsWith(INSTALL_ACTION_DIRECTORY)) {
+    return false;
+  }
+  return (
+    isDocumentationPath(path) ||
+    path.startsWith(".github/") ||
+    BUDGET_NEUTRAL_SCRIPT.test(path)
+  );
+}
+
 export function planCiForPaths(paths) {
   const changedPaths = paths.filter(Boolean);
 
@@ -18,6 +38,7 @@ export function planCiForPaths(paths) {
     return {
       changedCount: 0,
       reason: "empty-diff-full-quality",
+      runBudgets: true,
       runQuality: true,
     };
   }
@@ -32,6 +53,7 @@ export function planCiForPaths(paths) {
       nonDocumentationPaths.length === 0
         ? "documentation-only"
         : "code-or-policy-change",
+    runBudgets: !changedPaths.every(isBudgetNeutralPath),
     runQuality: nonDocumentationPaths.length > 0,
   };
 }
@@ -61,6 +83,7 @@ if (isCliEntrypoint()) {
   const plan = planCiForPaths(paths);
 
   console.log(`run_quality=${String(plan.runQuality)}`);
+  console.log(`run_budgets=${String(plan.runBudgets)}`);
   console.log(`changed_count=${plan.changedCount}`);
   console.log(`reason=${plan.reason}`);
 }
