@@ -19,6 +19,9 @@ const BUDGET_WORKFLOW = ".github/workflows/quality-budgets.yml";
 const INSTALL_ACTION_DIRECTORY = ".github/actions/pnpm-install/";
 
 function isBudgetNeutralPath(path) {
+  // Tailwind scans every text file of an app or package, Markdown included, so
+  // even a README there is a build input.
+  if (/^(?:apps|packages)\//.test(path)) return false;
   if (path === BUDGET_WORKFLOW || path.startsWith(INSTALL_ACTION_DIRECTORY)) {
     return false;
   }

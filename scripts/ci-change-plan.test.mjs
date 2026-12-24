@@ -86,6 +86,8 @@ test("runs the budgets for every input and for every unknown path", () => {
   for (const path of [
     "apps/app.mento.org/app/page.tsx",
     "packages/web3/src/index.ts",
+    "apps/app.mento.org/README.md",
+    "packages/ui/README.md",
     "package.json",
     "pnpm-lock.yaml",
     "pnpm-workspace.yaml",
