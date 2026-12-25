@@ -91,10 +91,11 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       # The structure tests read workflows and scripts, so a skipped
-      # measurement still runs them. They need no installed dependency.
+      # measurement still runs them. They need no installed dependency,
+      # and npm works on whichever Node.js version the runner image ships.
       - name: Run the zero-network self-tests only
         if: steps.plan.outputs.run_budgets == 'false'
-        run: node --run quality:budgets:test
+        run: npm run quality:budgets:test
 
       - name: Install pnpm dependencies
         if: steps.plan.outputs.run_budgets != 'false'

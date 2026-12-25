@@ -135,6 +135,18 @@ test("runs the budgets for every root file an app or package refers to", () => {
     }
   }
 
+  // A Set visits entries added during iteration, so this follows the relative
+  // imports of each referenced script to the end.
+  for (const reference of references) {
+    if (!reference.endsWith(".mjs")) continue;
+    const text = readFileSync(join(repoRoot, reference), "utf8");
+    for (const [, target] of text.matchAll(
+      /(?:from|import)\s*\(?\s*["'](\.{1,2}\/[^"']+)["']/g,
+    )) {
+      references.add(join(dirname(reference), target));
+    }
+  }
+
   assert.ok(
     references.has("scripts/security-headers.mjs"),
     "the scan must find the known root import",

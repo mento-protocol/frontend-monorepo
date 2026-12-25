@@ -158,7 +158,7 @@ test("the quality workflow skips measurements only on an explicit planner verdic
     selfTests,
     /^ {8}if: steps\.plan\.outputs\.run_budgets == 'false'$/m,
   );
-  assert.match(selfTests, /run: node --run quality:budgets:test$/m);
+  assert.match(selfTests, /run: npm run quality:budgets:test$/m);
   assert.doesNotMatch(workflow, /continue-on-error/);
 });
 
