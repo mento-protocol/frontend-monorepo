@@ -120,7 +120,46 @@ test("the quality workflow is always reported and runs the canonical command", (
     workflow,
     /cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}/,
   );
-  assert.match(workflow, /run: pnpm quality:budgets/);
+  assert.match(workflow, /run: pnpm quality:budgets$/m);
+});
+
+test("the quality workflow skips measurements only on an explicit planner verdict", () => {
+  const workflow = read(".github/workflows/quality-budgets.yml");
+  const step = (name) => {
+    const block = workflow
+      .split(/^ {6}- /m)
+      .find((candidate) => candidate.startsWith(`name: ${name}\n`));
+    assert.ok(block, `the workflow must define the '${name}' step`);
+    return block;
+  };
+
+  const plan = step("Plan the budgets");
+  assert.match(plan, /^ {10}run_budgets=true$/m);
+  assert.match(plan, /if \[\[ "\$EVENT_NAME" == "pull_request" \]\] &&/);
+  assert.match(plan, /git show "\$BASE_SHA:\$planner" > "\$trusted_planner"/);
+  assert.match(plan, /git diff --no-renames --name-only -z "\$BASE_SHA" HEAD/);
+  assert.match(plan, /node "\$trusted_planner" --null/);
+  assert.match(plan, /grep -qx 'run_budgets=false'/);
+  assert.equal(plan.match(/run_budgets=false$/gm)?.length, 1);
+
+  for (const name of [
+    "Install pnpm dependencies",
+    "Enforce coverage and production bundle budgets",
+  ]) {
+    assert.match(
+      step(name),
+      /^ {8}if: steps\.plan\.outputs\.run_budgets != 'false'$/m,
+      `${name} must run unless the planner said false`,
+    );
+  }
+
+  const selfTests = step("Run the zero-network self-tests only");
+  assert.match(
+    selfTests,
+    /^ {8}if: steps\.plan\.outputs\.run_budgets == 'false'$/m,
+  );
+  assert.match(selfTests, /run: npm run quality:budgets:test$/m);
+  assert.doesNotMatch(workflow, /continue-on-error/);
 });
 
 test("default-branch visual successes prove that both surfaces recovered", () => {
