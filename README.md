@@ -459,7 +459,8 @@ The repository is set up with GitHub Actions for CI:
 
 - **CI**: On every PR, it plans the changed-file scope, fans build, two unit-test shards, and static analysis out in parallel, then reports the existing required `Build and Test` sentinel. The shards partition the root `pnpm test` command: `Unit tests (workspaces)` runs `pnpm test:ci:workspaces` (ADR, dependency-policy, and lockfile-lint suites plus the Turborepo workspace tests) and `Unit tests (Vercel contracts)` runs `pnpm test:ci:vercel` (the Vercel deployment contract suites). Sharding shortens CI's critical path, which is the point for PR feedback. The main deployment pipeline does not inherit that saving one-for-one: its own read-only pre-gate prefix runs about 187 seconds regardless of CI and floors when staging can start, so the deploy path inherits only whatever CI was above that floor. [docs/vercel-deployments.md](docs/vercel-deployments.md) carries the measurement and the re-measure note. Markdown- and `docs/**`-only PRs skip builds, both unit shards, type checking, and Knip, but retain the Trunk static checks for Markdown validation and secret scanning. Scope-planning errors and all other PR paths fail closed into full validation. Every `main` push runs the full suite so a successful `CI/CD` workflow is trustworthy recovery evidence for the failure notifier.
 - **Quality budgets**: The always-reported [Quality Budgets](docs/quality-budgets.md)
-  check enforces production-source coverage and gzip route limits. Its general
+  check enforces production-source coverage and gzip route limits. A pull request
+  that touches no input of either skips the measurement. Its general
   CI failure notifier opens or updates one issue for an operational workflow
   failure and closes the issue after recovery. The same failures also post to
   Slack's `#ci-failures` from
@@ -630,7 +631,7 @@ runbook; fresh browser-smoke jobs return to the trusted pnpm action. Publishing
 overrides the trusted composite's Node version and disables its cache;
 zero-dependency jobs may set up Node directly.
 
-The docs-only decision is implemented by `scripts/ci-change-plan.mjs` and
+The docs-only decision, and the quality-budget skip, are implemented by `scripts/ci-change-plan.mjs` and
 covered by `pnpm ci:change-plan:test`, which the `Unit tests (workspaces)` shard
 runs before its own suites. That suite also pins the shard partition itself:
 `pnpm test` must stay exactly `pnpm test:ci:workspaces && pnpm test:ci:vercel`,
