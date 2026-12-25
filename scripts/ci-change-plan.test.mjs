@@ -348,3 +348,20 @@ test("both unit shards are gated on the quality plan and feed the sentinel", () 
     /TEST_WORKSPACES_RESULT: \$\{\{ needs\.test-workspaces\.result \}\}/,
   );
 });
+
+test("only the Vercel contract shard narrows its install to the root project", () => {
+  const workflow = readFileSync(
+    new URL("../.github/workflows/ci.yml", import.meta.url),
+    "utf8",
+  );
+  const rootName = JSON.parse(
+    readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+  ).name;
+  const narrowed = workflow
+    .split(/^(?= {2}[\w-]+:$)/m)
+    .filter((job) => /^ {10}filter: /m.test(job));
+
+  assert.equal(narrowed.length, 1);
+  assert.match(narrowed[0], /^ {2}test-vercel:$/m);
+  assert.match(narrowed[0], new RegExp(`^ {10}filter: ${rootName}$`, "m"));
+});

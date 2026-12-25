@@ -620,7 +620,8 @@ cache owner, and enforces `pnpm install --frozen-lockfile`. Its optional
 installs every workspace project. Every `vercel-main-deployment.yml` job sets it
 to `frontend-monorepo`, and so does the secretless `_vercel-preview-smoke.yml`
 job, because their orchestration and smoke scripts need no app or package
-workspace; `vercel-preview-controller.yml` narrows its own raw
+workspace. The `Unit tests (Vercel contracts)` shard in `ci.yml` does the same,
+without the pnpm-store cache; `vercel-preview-controller.yml` narrows its own raw
 `pnpm --filter frontend-monorepo install` the same way. Dependabot runs disable
 that cache and the Trunk action cache through the same positive
 repository-credential grant.

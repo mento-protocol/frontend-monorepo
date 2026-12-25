@@ -213,7 +213,8 @@ jobs:
 
   # The Vercel contract suites are pure `node --test` structure checks over
   # workflow YAML, scripts, and fixtures. They read no repository secret or
-  # variable, so this shard carries no job-level environment.
+  # variable, so this shard carries no job-level environment. They import only
+  # root dependencies, so the shard installs the root workspace project alone.
   test-vercel:
     name: Unit tests (Vercel contracts)
     needs: changes
@@ -231,7 +232,10 @@ jobs:
       - name: Install pnpm dependencies
         uses: ./.github/actions/pnpm-install
         with:
-          cache: ${{ needs.changes.outputs.allow_repository_credentials == 'true' }}
+          # The full pnpm store cache takes longer to restore than the root
+          # project takes to download.
+          cache: false
+          filter: frontend-monorepo
       - name: Test
         run: pnpm test:ci:vercel
 
