@@ -300,6 +300,8 @@ test("Dependabot PRs keep repository credentials and caches disabled", () => {
     for (const install of steps.filter(
       (step) => step.uses === "./.github/actions/pnpm-install",
     )) {
+      // An install that never touches the cache is stricter than the gate.
+      if (install.with?.cache === false) continue;
       assert.equal(install.with?.cache, `\${{ ${gate} == 'true' }}`, path);
     }
     for (const cache of steps.filter((step) =>
