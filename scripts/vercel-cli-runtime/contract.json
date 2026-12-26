@@ -1,7 +1,7 @@
 {
-  "lockfileSha256": "b0b8d8a94cbeb9d94608ea1a95aaeddd76030295e3e2b2fc175ee03f341ba3d3",
-  "manifestSha256": "d88c47527799d97e9d415928bcbded597a7c776e3baf7242d9084a8e5cbb5ced",
-  "overridesSha256": "2ca3547ef42f43f0b24f955d823f2c5f489202d6fb9f13e8dcc69e8782c8a9d0",
+  "lockfileSha256": "9b49119a25820804bfc3e82f0211aba2795d9badd0e17f49d38d32cc60badd68",
+  "manifestSha256": "9983b68aad520f369d49e06681b906b9cac29b16013ea3b03391031355fa59b5",
+  "overridesSha256": "34e0da5756f6ad13a7df27bdaaef7d839848622047d9e117100bc8cfec89954d",
   "registryIntegrity": "sha512-esa5wGhYo8EGYg1KDZZslFrITnDKtn+u8ujPG/QuVVoBzZ5hrvuFeIOcUGUZKH9OX0V8r9TTiRbPoAdtYs5qWg==",
   "runtimeDependenciesSha256": "f009c8ef1e93cc30070b7bcdad607f14cfa7e3d5999d0a37db4148322780227f",
   "schema": "vercel-cli-runtime-contract:v1",
