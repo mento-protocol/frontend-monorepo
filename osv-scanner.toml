@@ -37,9 +37,11 @@ ignoreUntil = 2027-01-27T00:00:00Z
 reason = "No compatible fix: fixed only in 0.5.1, which is ESM-only and breaks the CommonJS consumer query-string@7.1.3. Not reachable, for the same reason as GHSA-vcc3-ghjq-m6fr. https://github.com/advisories/GHSA-qr28-fpjm-wq7f"
 
 # --- protobufjs 6.11.6 ---
-# 6.11.6 is the last 6.x release; every fix is in 7.x or 8.x. Overrides cover
-# the 7.x and 8.x consumers. The one 6.x consumer is @confio/ics23@0.6.8 (last
-# release, requires ^6.8.8), reached through wormhole-connect 6.0.0 ->
+# 6.11.6 is the last 6.x release; every fix is in 7.x or 8.x. For the ten
+# advisories below, overrides cover the 7.x and 8.x consumers. GHSA-vr58-973w-rrxh
+# and GHSA-85hq-9rm8-3w8q are deliberately not ignored; issue #1126 tracks them.
+# The one 6.x consumer is @confio/ics23@0.6.8 (last release, requires ^6.8.8),
+# reached through wormhole-connect 6.0.0 ->
 # @wormhole-foundation/sdk-cosmwasm* 4.9.1 -> @cosmjs/stargate 0.32.4. Forcing
 # 7.x is a major jump under Cosmos proof parsing. @cosmjs/stargate 0.39 dropped
 # @confio/ics23, but sdk-cosmwasm still requires ^0.32.0, also in 6.3.0.
@@ -48,7 +50,8 @@ reason = "No compatible fix: fixed only in 0.5.1, which is ESM-only and breaks t
 # pre-generated schema. That build has no schema or JSON descriptor loading, no
 # runtime code generation and no Any wrappers. It runs only when CosmJS verifies
 # a Cosmos state proof, and our bridge is configured for Celo, Monad and Polygon
-# only. The bridge widget runs in the browser, not on our servers.
+# only. The widget itself loads in the browser only (`ssr: false`); its small
+# `/ntt` configuration entry also loads during server rendering.
 
 [[IgnoredVulns]]
 id = "GHSA-f38q-mgvj-vph7"

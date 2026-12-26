@@ -284,10 +284,11 @@ force either Lucide version across the incompatible major ranges.
 
 As of the December 2026 renewal, `osv-scanner.toml` has 16 ignored
 vulnerability blocks. Ten cover protobufjs 6.11.6 in the Wormhole Connect
-dependency chain. Axios, valibot, ip-address, and uuid are not suppressed because
-reviewed override floors resolve fixed releases. bigint-buffer and elliptic also
-arrive only through Wormhole Connect. decode-uri-component arrives through
-WalletConnect, both directly and below Wormhole Connect.
+dependency chain. An advisory that is not ignored is not necessarily fixed: the
+daily scan still reports newer ones, and issue #1126 tracks those that need a
+major upgrade. bigint-buffer and elliptic also arrive only through Wormhole
+Connect. decode-uri-component arrives through WalletConnect, both directly and
+below Wormhole Connect.
 
 The November 2026 renewal raised the follow-redirects, hono, ip-address,
 stream-json, smol-toml, toml, pbkdf2, fast-copy, postcss-selector-parser,
@@ -300,12 +301,15 @@ replaces `deepmerge` with `deepmerge-ts`.
 
 The December 2026 renewal raised glob 13 to 13.0.7 in both lockfiles, which
 fixes GHSA-3g3m-2fjr-6pw4 inside the major that `@vercel/nft` and
-`@sentry/bundler-plugins` accept. It removed four root minimatch exceptions that
-no longer match a locked version. The standalone CLI config keeps one minimatch
-exception, because `@vercel/python-analysis` pins minimatch 10 exactly and the
-fix is in 11. The two Vercel `sandbox` package-name false positives were renewed.
-All entries were re-audited on 2026-12-26 and expire on 2027-01-27. The reason in
-each entry says whether our apps can reach the affected code.
+`@sentry/bundler-plugins` accept. It removed four root minimatch exceptions
+that no longer match a locked version. glob 13.0.7 is still in the range of
+GHSA-qxr8-q827-836c, which only glob 14 fixes; that one is not ignored. The
+standalone CLI config keeps one minimatch exception. Its fix is in minimatch
+11, which the override admits and the root lockfile uses, but which is not yet
+validated in the protected deploy runtime. The two Vercel `sandbox`
+package-name false positives were renewed. All entries were re-audited on
+2026-12-26 and expire on 2027-01-27. The reason in each entry says whether our
+apps can reach the affected code.
 
 ## When an override is the wrong instrument
 

@@ -14,13 +14,15 @@ id = "GHSA-gc25-3vc5-2jf9"
 ignoreUntil = 2027-01-27T00:00:00Z
 reason = "False positive from npm package-name reuse: advisory targets legacy gf3/sandbox <=0.8.2; sandbox@4.1.0 is Vercel's unrelated CLI (vercel/sandbox, required by vercel@59.10.0) and this repo never invokes its sandbox command. GitHub's record bounds both advisories to sandbox <1.0.0; OSV still matches 4.1.0. https://github.com/advisories/GHSA-gc25-3vc5-2jf9"
 
-# --- Build-tool advisory without a compatible fix ---
-# @vercel/python-analysis pins minimatch 10 exactly and no 10.x release is
-# fixed. The fix is in minimatch 11, a major that removes APIs and has not been
-# validated for this protected deploy runtime. The CLI only matches patterns and
-# paths this repository controls during deploys.
+# --- Build-tool advisory fixed only in a major ---
+# Two consumers resolve minimatch 10.2.6 here: @vercel/python-analysis and glob
+# 13 (through @vercel/nft). No 10.x release is fixed. The override range admits
+# minimatch 11, and the root lockfile already uses it, but 11 has not been
+# validated in this protected deploy runtime. Do that upgrade on its own and
+# then remove this entry. The CLI only matches patterns and paths this
+# repository controls during deploys.
 
 [[IgnoredVulns]]
 id = "GHSA-g3hv-75wg-m249"
 ignoreUntil = 2027-01-27T00:00:00Z
-reason = "No minimatch 10.x fix (10.2.6 is the last 10.x); fixed only in the 11.0.1 major. Deploy-time only: the Vercel builders match patterns this repository controls. https://github.com/advisories/GHSA-g3hv-75wg-m249"
+reason = "No minimatch 10.x fix (10.2.6 is the last 10.x); fixed only in the 11.0.1 major, which is not yet validated in this deploy runtime. Deploy-time only: the Vercel builders match patterns this repository controls. https://github.com/advisories/GHSA-g3hv-75wg-m249"
