@@ -26,7 +26,7 @@ jobs:
         # protobufjs 6.11.6 clears GHSA-xq3m-2v4x-88gg. The remaining
         # protobufjs findings have no compatible patch on the 6.x line.
         run: |
-          expiry=2026-12-28
+          expiry=2027-01-27
           today=$(date -u +%Y-%m-%d)
           if [ "$today" \> "$expiry" ] || [ "$today" = "$expiry" ]; then
             echo "::error::allow-ghsas expiry reached ($expiry). Re-evaluate the protobufjs 6.x advisories in .github/workflows/dependency-review.yml and osv-scanner.toml before bumping the expiry."
@@ -38,12 +38,15 @@ jobs:
         with:
           fail-on-severity: high
           fail-on-scopes: runtime
-          # Mirrors the protobufjs 6.x ignores that affect both scanners.
-          # OSV-only metadata corrections are not allowlisted here.
+          # Allows two of the protobufjs 6.x advisories that osv-scanner.toml
+          # ignores. The other protobufjs 6.x advisories are not allowed here,
+          # so a pull request that adds protobufjs 6.x again still fails.
           # protobufjs 6.x advisories: no safe fix path; only remaining consumer is
           # deprecated/unmaintained @confio/ics23@0.6.8, reached through
           # wormhole-connect v6 → @wormhole-foundation/sdk-cosmwasm* 4.9.1 →
           # @cosmjs/stargate@0.32.4. It declares protobufjs ^6.8.8, so forcing
           # 7.x is a semver-major jump that risks silent IBC proof corruption.
+          # Re-audited 2026-12-26: osv-scanner.toml records why the affected
+          # code is not reachable from our bridge.
           # Expiry is enforced by the "Enforce allow-ghsas expiry" step above.
           allow-ghsas: GHSA-f38q-mgvj-vph7,GHSA-wcpc-wj8m-hjx6

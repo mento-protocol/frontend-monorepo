@@ -282,13 +282,12 @@ resolves its own `^0.554.0` direct dependency, so the former
 `peerDependencyRules.allowedVersions` exception is no longer necessary. Do not
 force either Lucide version across the incompatible major ranges.
 
-As of the September 2026 renewal, `osv-scanner.toml` has 21 ignored
-vulnerability blocks, and 11 blocks document the Wormhole Connect dependency
-chain. That cluster is protobufjs including `@protobufjs/utf8`. Axios, valibot,
-ip-address, and uuid are no longer suppressed because reviewed override floors
-resolve fixed releases. Do not attribute the elliptic, bigint-buffer,
-decode-uri-component, or Metro-only image-size suppressions to Wormhole; their
-documented chains are separate.
+As of the December 2026 renewal, `osv-scanner.toml` has 16 ignored
+vulnerability blocks. Ten cover protobufjs 6.11.6 in the Wormhole Connect
+dependency chain. Axios, valibot, ip-address, and uuid are not suppressed because
+reviewed override floors resolve fixed releases. bigint-buffer and elliptic also
+arrive only through Wormhole Connect. decode-uri-component arrives through
+WalletConnect, both directly and below Wormhole Connect.
 
 The November 2026 renewal raised the follow-redirects, hono, ip-address,
 stream-json, smol-toml, toml, pbkdf2, fast-copy, postcss-selector-parser,
@@ -297,17 +296,16 @@ two consumers across a version their dependents still pin:
 `@graphql-tools/utils` 12.1.0 for the governance codegen plugins that declare
 `^11` (offline codegen output was byte-identical before and after), and
 `@vanilla-extract/css` 1.21.3 under RainbowKit's exact 1.20.1 pin, which
-replaces `deepmerge` with `deepmerge-ts`. Three time-boxed root ignores remain,
-because no consumer release accepts the fixed major: minimatch (3.x consumers
-such as eslint-plugin-react and ts-morph 12), glob (14 needs minimatch 11, which
-removes the RegExp API that glob 13 uses) and decode-uri-component. The two
-Vercel `sandbox` package-name false positives were renewed. The standalone CLI
-config also ignores the minimatch and glob advisories, because the root
-override mirror cannot move the Vercel builders across a major. All of these
-entries were re-audited on 2026-11-28. The remaining exceptions now expire
-on 2026-12-28. The application lockfile moves protobufjs 6.11.4 to 6.11.6,
-removing GHSA-xq3m-2v4x-88gg. Unfiltered scans no longer report the two
-image-size findings or the withdrawn picomatch advisory in either scope.
+replaces `deepmerge` with `deepmerge-ts`.
+
+The December 2026 renewal raised glob 13 to 13.0.7 in both lockfiles, which
+fixes GHSA-3g3m-2fjr-6pw4 inside the major that `@vercel/nft` and
+`@sentry/bundler-plugins` accept. It removed four root minimatch exceptions that
+no longer match a locked version. The standalone CLI config keeps one minimatch
+exception, because `@vercel/python-analysis` pins minimatch 10 exactly and the
+fix is in 11. The two Vercel `sandbox` package-name false positives were renewed.
+All entries were re-audited on 2026-12-26 and expire on 2027-01-27. The reason in
+each entry says whether our apps can reach the affected code.
 
 ## When an override is the wrong instrument
 
