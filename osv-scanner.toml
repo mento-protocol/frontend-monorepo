@@ -22,8 +22,9 @@ reason = "No fix: 6.6.1 is the newest elliptic and every version is affected. Th
 # at runtime. query-string 10 drops the dependency but is an ESM-only major.
 # @walletconnect/utils 2.19.x and 2.21.x declare query-string, but their
 # published builds never import it (they use URLSearchParams). Newer
-# @walletconnect/utils releases drop it; wagmi 2.x still pins 2.21.1 exactly
-# through @wagmi/connectors 6.2.0, so these entries end with wagmi 3.
+# @walletconnect/utils releases drop it, but @wagmi/connectors 6.2.0 (wagmi 2.x)
+# and Wormhole Connect 6.0.0 still pull the old ones. These entries can go when
+# both have moved on.
 
 [[IgnoredVulns]]
 id = "GHSA-vcc3-ghjq-m6fr"
