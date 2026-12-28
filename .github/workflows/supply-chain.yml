@@ -30,7 +30,8 @@ name: Supply Chain
 #                         vulnerabilities. The lockfile guard independently
 #                         rejects affected pnpm releases.
 #   3. osv-vercel-cli-runtime — scans the standalone Vercel CLI lockfile with
-#                               only its two package-name false positives.
+#                               its own config: two package-name false
+#                               positives and one minimatch exception.
 #   4. osv-pnpm-bootstrap — scans the exact npm-locked Linux bootstrap artifact
 #                           without a vulnerability suppression config.
 #                           Each lockfile is diffed against the base commit on
@@ -44,9 +45,10 @@ name: Supply Chain
 #                         Main pushes run only these two deterministic jobs so
 #                         each success is valid main-branch recovery evidence.
 #
-# Repository-wide suppressions live in osv-scanner.toml. Advisories suppressed
-# across configured scanners must stay in sync with the `allow-ghsas` list in
-# dependency-review.yml and its expiry. Scanner-specific metadata false
+# Repository-wide suppressions live in osv-scanner.toml. Every advisory in the
+# `allow-ghsas` list in dependency-review.yml must also be suppressed there, with
+# the same expiry. That list stays shorter on purpose, so do not copy the other
+# suppressions into it. Scanner-specific metadata false
 # positives remain OSV-only beside their exact lockfile, with source evidence
 # and a short `ignoreUntil`.
 #
