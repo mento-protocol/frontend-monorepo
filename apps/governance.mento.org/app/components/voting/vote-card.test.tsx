@@ -89,11 +89,6 @@ vi.mock("@/contracts/governor", () => ({
   }),
 }));
 
-vi.mock("@/contracts/governor/utils/get-timelock-operation-id", () => ({
-  getTimelockOperationId: () =>
-    "0x2222222222222222222222222222222222222222222222222222222222222222",
-}));
-
 vi.mock("@/hooks/use-ve-mento-delegation-summary", () => ({
   useVeMentoDelegationSummary: () => ({ ownVe: 0, receivedVe: 0 }),
 }));
@@ -158,6 +153,33 @@ describe("VoteCard", () => {
       pendingVoteSupport: 2,
       recordedVoteSupport: 1,
     });
+  });
+
+  it("cancels the queued operation of a proposal that sends CELO", () => {
+    const sendsCelo = {
+      ...proposal,
+      calls: [
+        {
+          target: { id: "0x4444444444444444444444444444444444444444" },
+          // The subgraph reports whole CELO, not wei.
+          value: "0.5",
+          calldata: "0x",
+        },
+      ],
+      description: "Send 0.5 CELO",
+      state: ProposalState.Queued,
+    } as unknown as Proposal;
+    render(<VoteCard proposal={sendsCelo} votingDeadline={undefined} />);
+
+    const contentProps = mocks.voteCardContent.mock.calls.at(-1)?.[0] as
+      | { onWatchdogCancel: () => void }
+      | undefined;
+    contentProps?.onWatchdogCancel();
+
+    // Returned by hashOperationBatch on the deployed TimelockController.
+    expect(mocks.cancelProposal.mock.calls.at(-1)?.[0]).toBe(
+      "0xab901648ae7f53a991d5a49ed02518d280a4faa7ac9e27ba71543150ddb996d7",
+    );
   });
 
   it("captures a cast-vote hook error only once per error object", () => {
