@@ -1250,13 +1250,16 @@ test("one-way materialization preserves raw source and emits only the canonical 
     assert.equal(lstatSync(result.environmentPath).mode & 0o777, 0o600);
     assert.equal(lstatSync(result.environmentPath).nlink, 1);
     const materializedRaw = readFileSync(result.environmentPath, "utf8");
-    assert.deepEqual(parseVercelPulledEnvironment(materializedRaw), {
-      NEXT_PUBLIC_SENTRY_DSN_SWAP: "",
-      NEXT_PUBLIC_GRAPH_API_KEY: "graph-key",
-      NEXT_PUBLIC_STORAGE_URL:
-        "https://storage.example/path?a=b#fragment with spaces",
-      NEXT_PUBLIC_WALLET_CONNECT_ID: String.raw`wallet\\identifier`,
-    });
+    assert.deepEqual(
+      { ...parseVercelPulledEnvironment(materializedRaw) },
+      {
+        NEXT_PUBLIC_SENTRY_DSN_SWAP: "",
+        NEXT_PUBLIC_GRAPH_API_KEY: "graph-key",
+        NEXT_PUBLIC_STORAGE_URL:
+          "https://storage.example/path?a=b#fragment with spaces",
+        NEXT_PUBLIC_WALLET_CONNECT_ID: String.raw`wallet\\identifier`,
+      },
+    );
     assert.doesNotMatch(materializedRaw, new RegExp(sensitiveSentinel));
     assert.doesNotMatch(materializedRaw, new RegExp(unknownSentinel));
     assert.deepEqual(

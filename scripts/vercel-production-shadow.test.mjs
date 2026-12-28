@@ -1615,7 +1615,7 @@ test("runner pull staging, candidate copy, and upload proof reject external refe
         "utf8",
       );
       assert.deepEqual(
-        parseVercelPulledEnvironment(candidateEnvironment),
+        { ...parseVercelPulledEnvironment(candidateEnvironment) },
         defaultPulledEnvironment(target),
       );
       for (const forbidden of [
