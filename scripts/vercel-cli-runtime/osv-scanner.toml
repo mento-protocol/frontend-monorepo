@@ -6,26 +6,23 @@
 
 [[IgnoredVulns]]
 id = "GHSA-fm4j-4xhm-xpwx"
-ignoreUntil = 2026-12-28T00:00:00Z
+ignoreUntil = 2027-01-27T00:00:00Z
 reason = "False positive from npm package-name reuse: advisory targets legacy gf3/sandbox <=0.8.2; sandbox@4.1.0 is Vercel's unrelated CLI (vercel/sandbox, required by vercel@59.10.0) and this repo never invokes its sandbox command. GitHub's record bounds both advisories to sandbox <1.0.0; OSV still matches 4.1.0. https://github.com/advisories/GHSA-fm4j-4xhm-xpwx"
 
 [[IgnoredVulns]]
 id = "GHSA-gc25-3vc5-2jf9"
-ignoreUntil = 2026-12-28T00:00:00Z
+ignoreUntil = 2027-01-27T00:00:00Z
 reason = "False positive from npm package-name reuse: advisory targets legacy gf3/sandbox <=0.8.2; sandbox@4.1.0 is Vercel's unrelated CLI (vercel/sandbox, required by vercel@59.10.0) and this repo never invokes its sandbox command. GitHub's record bounds both advisories to sandbox <1.0.0; OSV still matches 4.1.0. https://github.com/advisories/GHSA-gc25-3vc5-2jf9"
 
-# --- Build-tool advisories without a compatible fix ---
-# Vercel's builders lock minimatch 3.1.5/10.2.6 and glob 13.0.6. Their only
-# fixed releases are majors (minimatch 11, glob 14) that the builders do not
-# accept, and the root override mirror must stay identical.
-# Both only match patterns and paths this repository controls during deploys.
+# --- Build-tool advisory fixed only in a major ---
+# Two consumers resolve minimatch 10.2.6 here: @vercel/python-analysis and glob
+# 13 (through @vercel/nft). No 10.x release is fixed. The override range admits
+# minimatch 11, and the root lockfile already uses it, but 11 has not been
+# validated in this protected deploy runtime. Do that upgrade on its own and
+# then remove this entry. The CLI only matches patterns and paths this
+# repository controls during deploys.
 
 [[IgnoredVulns]]
 id = "GHSA-g3hv-75wg-m249"
-ignoreUntil = 2026-12-28T00:00:00Z
-reason = "minimatch globparts DoS; every release below 11.0.1 is affected. Locked 3.1.5 comes from ts-morph 12, which the latest @vercel/backends (24.0.1) still pins; 10.2.6 cannot move to 11 without glob 14, because 11 removes makeRe, the AST class and RegExp sets. Both match repository-controlled patterns at deploy time. https://github.com/advisories/GHSA-g3hv-75wg-m249"
-
-[[IgnoredVulns]]
-id = "GHSA-3g3m-2fjr-6pw4"
-ignoreUntil = 2026-12-28T00:00:00Z
-reason = "glob AbortSignal cancellation bypass; fixed only in 14.0.2. Locked 13.0.6 comes from @vercel/nft, which traces our own build output and passes no caller AbortSignal. https://github.com/advisories/GHSA-3g3m-2fjr-6pw4"
+ignoreUntil = 2027-01-27T00:00:00Z
+reason = "No minimatch 10.x fix (10.2.6 is the last 10.x); fixed only in the 11.0.1 major, which is not yet validated in this deploy runtime. Deploy-time only: the Vercel builders match patterns this repository controls. https://github.com/advisories/GHSA-g3hv-75wg-m249"
