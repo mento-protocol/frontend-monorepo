@@ -35,8 +35,6 @@ env:
   CHAINALYSIS_API_KEY: ""
   ETHERSCAN_API_KEY: test
   NEXT_PUBLIC_BLOCKSCOUT_API_URL: https://example.com
-  NEXT_PUBLIC_BLOCKSCOUT_GRAPHQL_URL: https://example.com/graphql
-  NEXT_PUBLIC_BLOCKSCOUT_GRAPHQL_URL_CELO_SEPOLIA: https://example.com/graphql
   NEXT_PUBLIC_ETHERSCAN_API_URL: https://example.com
   NEXT_PUBLIC_GRAPH_API_KEY: test
   NEXT_PUBLIC_SUBGRAPH_URL: https://example.com/subgraph

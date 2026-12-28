@@ -18,12 +18,6 @@ export const env = createEnv({
    */
   client: {
     NEXT_PUBLIC_BLOCKSCOUT_API_URL: z.string().url(),
-    NEXT_PUBLIC_BLOCKSCOUT_GRAPHQL_URL: z.string().url(),
-    NEXT_PUBLIC_BLOCKSCOUT_GRAPHQL_URL_CELO_SEPOLIA: z
-      .string()
-      .url()
-      .optional()
-      .default("https://celo-sepolia.blockscout.com/api/v1/graphql"),
     NEXT_PUBLIC_ETHERSCAN_API_URL: z.string().url(),
     NEXT_PUBLIC_E2E_TEST: z.enum(["true", "false"]).optional().default("false"),
     NEXT_PUBLIC_GRAPH_API_KEY: z.string(),
@@ -55,10 +49,6 @@ export const env = createEnv({
    */
   runtimeEnv: {
     NEXT_PUBLIC_BLOCKSCOUT_API_URL: process.env.NEXT_PUBLIC_BLOCKSCOUT_API_URL,
-    NEXT_PUBLIC_BLOCKSCOUT_GRAPHQL_URL:
-      process.env.NEXT_PUBLIC_BLOCKSCOUT_GRAPHQL_URL,
-    NEXT_PUBLIC_BLOCKSCOUT_GRAPHQL_URL_CELO_SEPOLIA:
-      process.env.NEXT_PUBLIC_BLOCKSCOUT_GRAPHQL_URL_CELO_SEPOLIA,
     ETHERSCAN_API_KEY: process.env.ETHERSCAN_API_KEY,
     SENTRY_AUTH_TOKEN: process.env.SENTRY_AUTH_TOKEN,
     NEXT_PUBLIC_ETHERSCAN_API_URL: process.env.NEXT_PUBLIC_ETHERSCAN_API_URL,

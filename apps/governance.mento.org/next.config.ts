@@ -30,8 +30,6 @@ const storageHostname = env.NEXT_PUBLIC_STORAGE_URL.replace(
 // Client-side API hosts governance talks to directly, as origins.
 const apiOrigins = [
   env.NEXT_PUBLIC_BLOCKSCOUT_API_URL,
-  env.NEXT_PUBLIC_BLOCKSCOUT_GRAPHQL_URL,
-  env.NEXT_PUBLIC_BLOCKSCOUT_GRAPHQL_URL_CELO_SEPOLIA,
   env.NEXT_PUBLIC_ETHERSCAN_API_URL,
   env.NEXT_PUBLIC_SUBGRAPH_URL,
   env.NEXT_PUBLIC_SUBGRAPH_URL_CELO_SEPOLIA,
