@@ -1,16 +1,12 @@
 export { useAdjustInterestRate } from "./use-adjust-interest-rate";
 export { useAdjustTrove } from "./use-adjust-trove";
-export { useBorrowAllowance } from "./use-borrow-allowance";
 export { useClaimCollateral } from "./use-claim-collateral";
 export { computeBufferedDebt } from "./close-trove-approval";
 export { useCloseTrove } from "./use-close-trove";
 export { useBorrowService } from "./use-borrow-service";
-export { useBranchStats } from "./use-branch-stats";
 export { useCollateralPrice } from "./use-collateral-price";
 export { useDebtSuggestions } from "./use-debt-suggestions";
 export { useInterestRateBrackets } from "./use-interest-rate-brackets";
-export { useInterestRateChartData } from "./use-interest-rate-chart-data";
-export type { InterestRateChartPoint } from "./use-interest-rate-chart-data";
 export { useLoanDetails } from "./use-loan-details";
 export { useNextAvailableOwnerIndex } from "./use-next-owner-index";
 export { useNextOwnerIndex } from "./use-next-owner-index";

@@ -1,12 +1,8 @@
 "use client";
 
-import { latestBlockAtom } from "@/features/blocks/block-atoms";
-import type { BlockStub } from "@/features/blocks/types";
-import { getPublicClient } from "@/features/sdk";
 import { logger } from "@/utils/logger";
 import { useInterval } from "@/utils/timeout";
 import { useQueryClient } from "@tanstack/react-query";
-import { useSetAtom } from "jotai";
 import { useCallback, useEffect } from "react";
 import { useAccount, useChainId } from "wagmi";
 
@@ -16,33 +12,13 @@ export function PollingWorker() {
   const queryClient = useQueryClient();
   const { address, isConnected, status } = useAccount();
   const chainId = useChainId();
-  const setLatestBlock = useSetAtom(latestBlockAtom);
 
   // TODO debounce toast errors
 
   const onPoll = useCallback(async () => {
     if (status !== "connected" || !chainId) return;
 
-    logger.debug("Polling for latest block and balances");
-    try {
-      const publicClient = getPublicClient(chainId);
-      const latest = await publicClient.getBlock();
-      if (latest) {
-        const blockStub: BlockStub = {
-          hash: latest.hash ?? "",
-          parentHash: latest.parentHash,
-          number: Number(latest.number),
-          timestamp: Number(latest.timestamp),
-          nonce: latest.nonce ?? "0x",
-        };
-        setLatestBlock(blockStub);
-      } else {
-        setLatestBlock(null);
-      }
-    } catch (error) {
-      logger.error("Failed to fetch latest block:", error);
-      setLatestBlock(null);
-    }
+    logger.debug("Polling for balances");
 
     // This can fail if the user disconnects or RPC has issues
     if (address && isConnected && chainId) {
@@ -54,7 +30,7 @@ export function PollingWorker() {
         logger.warn("Balance refresh invalidation failed", { error });
       }
     }
-  }, [address, isConnected, chainId, queryClient, status, setLatestBlock]);
+  }, [address, isConnected, chainId, queryClient, status]);
 
   useEffect(() => {
     onPoll();
