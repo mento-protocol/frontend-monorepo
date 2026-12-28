@@ -32,7 +32,6 @@
       "project": "**/*.{ts,tsx}"
     },
     "packages/ui": {
-      "entry": ["turbo/generators/config.ts"],
       "project": "**/*.{ts,tsx}",
       "ignoreDependencies": ["tailwindcss", "tw-animate-css"]
     },
