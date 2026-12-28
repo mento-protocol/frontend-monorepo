@@ -21,7 +21,7 @@ vi.mock("@/features/sdk", () => ({
   getPublicClient: mocks.getPublicClient,
 }));
 
-vi.mock("@/utils/debounce", () => ({
+vi.mock("@mento-protocol/ui", () => ({
   useDebounce: <T,>(value: T) => value,
 }));
 

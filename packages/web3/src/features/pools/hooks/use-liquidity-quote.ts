@@ -1,7 +1,7 @@
 import type { ChainId } from "@/config/chains";
 import { getMentoSdk, getPublicClient } from "@/features/sdk";
 import { toWei } from "@/utils/amount";
-import { useDebounce } from "@/utils/debounce";
+import { useDebounce } from "@mento-protocol/ui";
 import { FPMM_ABI } from "@mento-protocol/mento-sdk";
 import { useQuery } from "@tanstack/react-query";
 import type { Address } from "viem";

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useDebounce } from "../../../utils/debounce";
+import { useDebounce } from "@mento-protocol/ui";
 import { useBorrowService } from "./use-borrow-service";
 
 export function usePredictAdjustInterestRateUpfrontFee(
