@@ -6,7 +6,11 @@ export const useAvailableToWithdraw = () => {
   const ensuredChainId = useEnsureChainId();
   const { address } = useAccount();
 
-  const { data: availableToWithdraw = BigInt(0), refetch } = useReadContract({
+  const {
+    data: availableToWithdraw = BigInt(0),
+    isLoading,
+    refetch,
+  } = useReadContract({
     address: Locking.address,
     abi: LockingABI,
     functionName: "getAvailableForWithdraw",
@@ -22,6 +26,7 @@ export const useAvailableToWithdraw = () => {
 
   return {
     availableToWithdraw,
+    isLoading,
     refetchAvailableToWithdraw: refetch,
   };
 };

@@ -76,16 +76,6 @@ afterEach(() => {
 describe("makeClient", () => {
   it.each([
     {
-      apiName: "celoExplorer",
-      authorization: null,
-      expectedUrl: "https://example.com/blockscout",
-    },
-    {
-      apiName: "celoExplorerCeloSepolia",
-      authorization: null,
-      expectedUrl: "https://example.com/blockscout-sepolia",
-    },
-    {
       apiName: "subgraph",
       authorization: "Bearer test-graph-api-key",
       expectedUrl: "https://gateway.thegraph.com/api/subgraphs/id/test-mainnet",

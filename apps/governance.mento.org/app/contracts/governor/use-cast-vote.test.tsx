@@ -10,6 +10,7 @@ const toastSuccessMock = vi.fn();
 const toastErrorMock = vi.fn();
 
 vi.mock("@repo/web3", () => ({
+  useCurrentChain: () => undefined,
   GovernorABI: [],
   useContracts: () => ({
     MentoGovernor: { address: MENTO_GOVERNOR_ADDRESS },
@@ -35,10 +36,6 @@ vi.mock("@mento-protocol/ui", () => ({
     success: toastSuccessMock,
     error: toastErrorMock,
   },
-}));
-
-vi.mock("@/hooks/use-current-chain", () => ({
-  useCurrentChain: () => undefined,
 }));
 
 vi.mock("@/contracts/governor/use-proposal", () => ({

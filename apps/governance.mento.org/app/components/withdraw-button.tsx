@@ -1,6 +1,5 @@
 import { Button, toast } from "@mento-protocol/ui";
-import { formatUnitsWithThousandSeparators } from "@repo/web3";
-import { useCurrentChain } from "@/hooks/use-current-chain";
+import { formatUnitsWithThousandSeparators, useCurrentChain } from "@repo/web3";
 
 import {
   useAvailableToWithdraw,
