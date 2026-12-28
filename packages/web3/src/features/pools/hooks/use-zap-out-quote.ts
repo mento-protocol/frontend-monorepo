@@ -1,5 +1,5 @@
 import { getMentoSdk } from "@/features/sdk";
-import { useDebounce } from "@/utils/debounce";
+import { useDebounce } from "@mento-protocol/ui";
 import { useQuery } from "@tanstack/react-query";
 import { parseUnits, type Address } from "viem";
 import { useChainId } from "wagmi";
