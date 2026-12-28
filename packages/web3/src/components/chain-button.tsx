@@ -1,7 +1,6 @@
 "use client";
 
 import { chainIdToChain, ChainId } from "@/config/chains";
-import { resetLatestBlockAtom } from "@/features/blocks/block-atoms";
 import { resetSwapUiAtomsAtom } from "@/features/swap/swap-atoms";
 import { useVisibleChains } from "@/config/testnet-mode";
 import { logger } from "@/utils/logger";
@@ -50,7 +49,6 @@ export function ChainButton({ chains }: ChainButtonProps = {}) {
   const { switchChainAsync } = useSwitchChain();
   const queryClient = useQueryClient();
   const resetJotaiSwapState = useSetAtom(resetSwapUiAtomsAtom);
-  const setResetLatestBlock = useSetAtom(resetLatestBlockAtom);
 
   const availableChains = useMemo(
     () =>
@@ -75,7 +73,6 @@ export function ChainButton({ chains }: ChainButtonProps = {}) {
       if (!switchChainAsync) throw new Error("switchChainAsync undefined");
       logger.debug("Resetting and switching to network", chain.name);
       await switchChainAsync({ chainId: chain.id });
-      setResetLatestBlock();
       queryClient.resetQueries({ queryKey: ["accountBalances"] });
       resetJotaiSwapState();
       setOpen(false);
