@@ -65,7 +65,6 @@
     "jotai": "catalog:",
     "lucide-react": "catalog:",
     "react": "catalog:",
-    "react-hook-form": "catalog:",
     "viem": "catalog:",
     "wagmi": "catalog:"
   },

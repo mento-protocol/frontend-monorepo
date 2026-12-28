@@ -23,7 +23,7 @@ import { isUserRejectionForTelemetry } from "@repo/web3/is-user-rejection";
 import { useAccount, useChainId } from "@repo/web3/wagmi";
 import * as Sentry from "@sentry/nextjs";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { formatUnits, keccak256, toHex } from "viem";
+import { formatUnits, keccak256, parseEther, toHex } from "viem";
 
 interface VoteCardProps {
   proposal: Proposal;
@@ -107,7 +107,8 @@ export const VoteCard = ({
   // Calculate operation ID for checking pending Safe cancellation
   const operationId = useMemo(() => {
     const targets = proposal.calls.map((call) => call.target.id);
-    const values = proposal.calls.map((call) => BigInt(call.value));
+    // The subgraph reports values in whole CELO; the timelock hashes wei.
+    const values = proposal.calls.map((call) => parseEther(call.value));
     const calldatas = proposal.calls.map(
       (call) => call.calldata as `0x${string}`,
     );
