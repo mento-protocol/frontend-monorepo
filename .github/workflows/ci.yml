@@ -134,8 +134,6 @@ jobs:
       ETHERSCAN_API_KEY: ${{ needs.changes.outputs.allow_repository_credentials == 'true' && secrets.ETHERSCAN_API_KEY || '' }}
       NEXT_PUBLIC_ETHERSCAN_API_URL: ${{ vars.ETHERSCAN_API_URL }}
       NEXT_PUBLIC_BLOCKSCOUT_API_URL: ${{ vars.BLOCKSCOUT_API_URL }}
-      NEXT_PUBLIC_BLOCKSCOUT_GRAPHQL_URL: ${{ vars.BLOCKSCOUT_GRAPHQL_URL }}
-      NEXT_PUBLIC_BLOCKSCOUT_GRAPHQL_URL_CELO_SEPOLIA: ${{ vars.BLOCKSCOUT_GRAPHQL_URL_CELO_SEPOLIA }}
       NEXT_PUBLIC_SUBGRAPH_URL: ${{ vars.SUBGRAPH_URL }}
       NEXT_PUBLIC_SUBGRAPH_URL_CELO_SEPOLIA: ${{ vars.SUBGRAPH_URL_CELO_SEPOLIA }}
       NEXT_PUBLIC_GRAPH_API_KEY: ${{ needs.changes.outputs.allow_repository_credentials == 'true' && secrets.GRAPH_API_KEY || '' }}
@@ -179,8 +177,6 @@ jobs:
       ETHERSCAN_API_KEY: ${{ needs.changes.outputs.allow_repository_credentials == 'true' && secrets.ETHERSCAN_API_KEY || '' }}
       NEXT_PUBLIC_ETHERSCAN_API_URL: ${{ vars.ETHERSCAN_API_URL }}
       NEXT_PUBLIC_BLOCKSCOUT_API_URL: ${{ vars.BLOCKSCOUT_API_URL }}
-      NEXT_PUBLIC_BLOCKSCOUT_GRAPHQL_URL: ${{ vars.BLOCKSCOUT_GRAPHQL_URL }}
-      NEXT_PUBLIC_BLOCKSCOUT_GRAPHQL_URL_CELO_SEPOLIA: ${{ vars.BLOCKSCOUT_GRAPHQL_URL_CELO_SEPOLIA }}
       NEXT_PUBLIC_SUBGRAPH_URL: ${{ vars.SUBGRAPH_URL }}
       NEXT_PUBLIC_SUBGRAPH_URL_CELO_SEPOLIA: ${{ vars.SUBGRAPH_URL_CELO_SEPOLIA }}
       NEXT_PUBLIC_GRAPH_API_KEY: ${{ needs.changes.outputs.allow_repository_credentials == 'true' && secrets.GRAPH_API_KEY || '' }}
@@ -260,8 +256,6 @@ jobs:
       ETHERSCAN_API_KEY: ${{ needs.changes.outputs.allow_repository_credentials == 'true' && secrets.ETHERSCAN_API_KEY || '' }}
       NEXT_PUBLIC_ETHERSCAN_API_URL: ${{ vars.ETHERSCAN_API_URL }}
       NEXT_PUBLIC_BLOCKSCOUT_API_URL: ${{ vars.BLOCKSCOUT_API_URL }}
-      NEXT_PUBLIC_BLOCKSCOUT_GRAPHQL_URL: ${{ vars.BLOCKSCOUT_GRAPHQL_URL }}
-      NEXT_PUBLIC_BLOCKSCOUT_GRAPHQL_URL_CELO_SEPOLIA: ${{ vars.BLOCKSCOUT_GRAPHQL_URL_CELO_SEPOLIA }}
       NEXT_PUBLIC_SUBGRAPH_URL: ${{ vars.SUBGRAPH_URL }}
       NEXT_PUBLIC_SUBGRAPH_URL_CELO_SEPOLIA: ${{ vars.SUBGRAPH_URL_CELO_SEPOLIA }}
       NEXT_PUBLIC_GRAPH_API_KEY: ${{ needs.changes.outputs.allow_repository_credentials == 'true' && secrets.GRAPH_API_KEY || '' }}

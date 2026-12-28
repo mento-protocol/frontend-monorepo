@@ -41,6 +41,9 @@ vi.mock("@mento-protocol/ui", () => ({
 // copy-pasted, so a change to the SDK's mapping (or a wiring bug that swaps
 // which contract goes where) still fails this test.
 vi.mock("@repo/web3", () => ({
+  useCurrentChain: () => ({
+    blockExplorers: { default: { url: CELO_MAINNET_EXPLORER_URL } },
+  }),
   useContracts: () => ({
     MentoToken: { address: celoAddresses.MentoToken },
     TimelockController: { address: celoAddresses.TimelockController },
@@ -61,12 +64,6 @@ vi.mock("@/contracts", () => ({
     quorumNeeded: undefined,
     votingPeriodFormatted: undefined,
     timeLockFormatted: undefined,
-  }),
-}));
-
-vi.mock("@/hooks/use-current-chain", () => ({
-  useCurrentChain: () => ({
-    blockExplorers: { default: { url: CELO_MAINNET_EXPLORER_URL } },
   }),
 }));
 

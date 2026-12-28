@@ -39,28 +39,6 @@ const config: CodegenConfig = {
         withResultType: false,
       },
     },
-    "./app/graphql/celo-explorer/generated/celoGraph.tsx": {
-      overwrite: true,
-      schema: process.env.NEXT_PUBLIC_BLOCKSCOUT_GRAPHQL_URL,
-      documents: ["app/graphql/celo-explorer/**/*.graphql"],
-      plugins: [
-        "typescript",
-        "typescript-operations",
-        "typescript-react-apollo",
-        {
-          add: {
-            content: "/* eslint-disable */",
-          },
-        },
-      ],
-      config: {
-        reactApolloVersion: 3,
-        withHooks: false,
-        withMutationFn: false,
-        withMutationOptionsType: false,
-        withResultType: false,
-      },
-    },
   },
   ignoreNoDocuments: true,
 };

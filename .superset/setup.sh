@@ -3,6 +3,10 @@
 # workspace is created. Keep it fast: install, copy env files, build the
 # shared packages. Dev servers belong in run.sh, not here.
 #
+# There is no teardown script: everything lives in the worktree. The optional
+# anvil fork and otterscan are shared across workspaces, so deleting one leaves
+# them running; use `make stop-all-services` to stop them.
+#
 # Environment provided by Superset:
 #   SUPERSET_ROOT_PATH       path to the root checkout (source of env files)
 #   SUPERSET_WORKSPACE_PATH  path to this worktree

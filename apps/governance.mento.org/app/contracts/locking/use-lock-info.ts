@@ -1,6 +1,6 @@
 import React from "react";
 import { formatUnits } from "viem";
-import { useUnlockedMento } from "./use-unlocked-mento";
+import { useAvailableToWithdraw } from "./use-available-withdraw";
 import { useLocksByAccount } from "./use-locks-by-account";
 import { useLockedAmount } from "./use-locked-amount";
 import { useLockingWeek } from "./use-locking-week";
@@ -12,8 +12,8 @@ const formatNumber = (value: bigint | undefined, decimals: number): string =>
 export const useLockInfo = (address: string | undefined) => {
   const { locks, refetch } = useLocksByAccount({ account: address });
 
-  const { data: unlockedMento, isLoading: isUnlockedMentoLoading } =
-    useUnlockedMento();
+  const { availableToWithdraw, isLoading: isAvailableToWithdrawLoading } =
+    useAvailableToWithdraw();
   const { mentoContractData, veMentoContractData, isBalanceLoading } =
     useTokens();
   const { data: lockedBalance, isLoading: isLockedAmountLoading } =
@@ -56,10 +56,13 @@ export const useLockInfo = (address: string | undefined) => {
     isLockExtendible,
     isLoading:
       isCurrentWeekLoading ||
-      isUnlockedMentoLoading ||
+      isAvailableToWithdrawLoading ||
       isBalanceLoading ||
       isLockedAmountLoading,
-    unlockedMento: formatNumber(unlockedMento, mentoContractData.decimals),
+    unlockedMento: formatNumber(
+      availableToWithdraw,
+      mentoContractData.decimals,
+    ),
     lockedBalance: formatNumber(lockedBalance, veMentoContractData.decimals),
     hasLock: locks.length > 0,
     hasActiveLock: activeLocks.length > 0,

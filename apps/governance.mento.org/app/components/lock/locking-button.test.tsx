@@ -60,11 +60,6 @@ vi.mock("@/contracts/locking/config", () => ({
   LOCKING_DELEGATE_ENABLED_FORM_KEY: "delegateEnabled",
   LOCKING_UNLOCK_DATE_FORM_KEY: "unlockDate",
 }));
-vi.mock("@/hooks/use-current-chain", () => ({
-  useCurrentChain: () => ({
-    blockExplorers: { default: { url: "https://explorer.test" } },
-  }),
-}));
 vi.mock("@/hooks/use-lock-amounts-from-withdrawals", () => ({
   useLockAmountsFromWithdrawals: () => ({ lockAmountsMap: mocks.lockAmounts }),
 }));
@@ -89,6 +84,9 @@ vi.mock("@mento-protocol/ui", () => ({
 vi.mock("@repo/web3", () => ({
   isValidAddress: (value: string) => /^0x[0-9a-fA-F]{40}$/.test(value),
   useContracts: () => ({ Locking: { address: "0xlocking" } }),
+  useCurrentChain: () => ({
+    blockExplorers: { default: { url: "https://explorer.test" } },
+  }),
 }));
 vi.mock("@repo/web3/wagmi", () => ({
   useAccount: () => ({ address: mocks.address }),

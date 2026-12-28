@@ -6490,19 +6490,6 @@ export type GetAllLocksQuery = {
   }>;
 };
 
-export type GetDelegatesQueryVariables = Exact<{
-  skip: InputMaybe<Scalars["Int"]["input"]>;
-  first: InputMaybe<Scalars["Int"]["input"]>;
-}>;
-
-export type GetDelegatesQuery = {
-  __typename?: "Query";
-  locks: Array<{
-    __typename?: "Lock";
-    delegate: { __typename?: "Account"; id: any };
-  }>;
-};
-
 export type GetLocksQueryVariables = Exact<{
   address: InputMaybe<Scalars["Bytes"]["input"]>;
 }>;
@@ -6834,16 +6821,6 @@ export const GetAllLocksDocument = gql`
         id
         timestamp
       }
-      delegate {
-        id
-      }
-    }
-  }
-`;
-
-export const GetDelegatesDocument = gql`
-  query getDelegates($skip: Int, $first: Int) {
-    locks(skip: $skip, first: $first) {
       delegate {
         id
       }

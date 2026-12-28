@@ -8,9 +8,6 @@ import {
 
 vi.mock("@/env.mjs", () => ({
   env: {
-    NEXT_PUBLIC_BLOCKSCOUT_GRAPHQL_URL: "https://example.com/blockscout",
-    NEXT_PUBLIC_BLOCKSCOUT_GRAPHQL_URL_CELO_SEPOLIA:
-      "https://example.com/blockscout-sepolia",
     NEXT_PUBLIC_GRAPH_API_KEY: "test-graph-api-key",
     // Mainnet is on the decentralized-network gateway (takes the key);
     // Celo Sepolia is on a Studio dev endpoint (must NOT be sent the key).
@@ -75,16 +72,6 @@ afterEach(() => {
 
 describe("makeClient", () => {
   it.each([
-    {
-      apiName: "celoExplorer",
-      authorization: null,
-      expectedUrl: "https://example.com/blockscout",
-    },
-    {
-      apiName: "celoExplorerCeloSepolia",
-      authorization: null,
-      expectedUrl: "https://example.com/blockscout-sepolia",
-    },
     {
       apiName: "subgraph",
       authorization: "Bearer test-graph-api-key",

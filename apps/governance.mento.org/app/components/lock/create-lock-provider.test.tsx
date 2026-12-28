@@ -45,11 +45,6 @@ vi.mock("@/contracts", () => ({
     return mocks.lock;
   },
 }));
-vi.mock("@/hooks/use-current-chain", () => ({
-  useCurrentChain: () => ({
-    blockExplorers: { default: { url: "https://explorer.test" } },
-  }),
-}));
 vi.mock("@mento-protocol/ui", () => ({
   toast: { error: mocks.toastError, success: mocks.toastSuccess },
 }));
@@ -57,6 +52,9 @@ vi.mock("@repo/web3", () => ({
   LockingABI: [],
   isValidAddress: (value: string) => /^0x[0-9a-fA-F]{40}$/.test(value),
   useContracts: () => ({ Locking: { address: "0xlocking" } }),
+  useCurrentChain: () => ({
+    blockExplorers: { default: { url: "https://explorer.test" } },
+  }),
 }));
 vi.mock("@repo/web3/wagmi", () => ({
   useAccount: () => ({ address: mocks.address, chainId: 42220 }),

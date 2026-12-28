@@ -22,10 +22,6 @@ import {
 // disagree with the destination.
 function resolveEndpoint(apiName: unknown, useFallback = false): string {
   switch (apiName) {
-    case "celoExplorer":
-      return env.NEXT_PUBLIC_BLOCKSCOUT_GRAPHQL_URL;
-    case "celoExplorerCeloSepolia":
-      return env.NEXT_PUBLIC_BLOCKSCOUT_GRAPHQL_URL_CELO_SEPOLIA;
     case "subgraph":
       // Mainnet is the only chain with a fallback. Celo Sepolia's primary is
       // already the Studio endpoint and has nothing to fall back to.

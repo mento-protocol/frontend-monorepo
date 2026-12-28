@@ -7,9 +7,13 @@ import {
   AccordionTrigger,
   CopyToClipboard,
 } from "@mento-protocol/ui";
-import { useContracts, NumbersService, shortenAddress } from "@repo/web3";
+import {
+  useContracts,
+  NumbersService,
+  shortenAddress,
+  useCurrentChain,
+} from "@repo/web3";
 import { useGovernanceDetails } from "@/contracts";
-import { useCurrentChain } from "@/hooks/use-current-chain";
 import { useAccount, useTokens } from "@repo/web3";
 import { formatUnits } from "viem";
 

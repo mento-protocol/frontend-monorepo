@@ -8,5 +8,4 @@ export * from "./use-locking-week";
 export * from "./use-lock-mento";
 export * from "./use-locks-by-account";
 export * from "./use-relock-mento";
-export * from "./use-unlocked-mento";
 export * from "./use-withdraw";

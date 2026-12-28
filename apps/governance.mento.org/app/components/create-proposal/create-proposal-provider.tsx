@@ -5,8 +5,12 @@ import {
   TransactionItem,
 } from "@/contracts/governor";
 import { LocalStorageKeys, useLocalStorage } from "@/governance/use-storage";
-import { useCurrentChain } from "@/hooks/use-current-chain";
-import { useAccount, useBlockNumber, ensureChainId } from "@repo/web3";
+import {
+  useAccount,
+  useBlockNumber,
+  ensureChainId,
+  useCurrentChain,
+} from "@repo/web3";
 import { Loader } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
@@ -17,7 +21,7 @@ import {
   useEffect,
   useState,
 } from "react";
-import { CreateProposalTxDialog } from "./create-proposal-transaction-dialog";
+import { TxDialog } from "../tx-dialog/tx-dialog";
 
 export enum CreateProposalStep {
   content = 1,
@@ -305,7 +309,7 @@ export const CreateProposalProvider = ({
       }}
     >
       {creationState === "ready" ? children : <Loader />}
-      <CreateProposalTxDialog
+      <TxDialog
         title="Create New Proposal"
         message="Please sign the proposal creation transaction in your wallet. You will be redirected to the proposal page once the transaction is successful."
         isOpen={isTxDialogOpen}
