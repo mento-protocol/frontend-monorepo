@@ -297,6 +297,11 @@ const ExecutionCodeStep = () => {
           onChange={handleCodeChange}
           data-testid="executionCodeInput"
         />
+        {newProposal.code && validationError && (
+          <p role="alert" className="mt-1 text-sm text-destructive">
+            {validationError}
+          </p>
+        )}
       </div>
       <div className="gap-4 md:flex-row-reverse md:justify-between flex flex-col items-center">
         <Button

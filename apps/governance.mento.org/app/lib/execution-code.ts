@@ -48,6 +48,12 @@ export function validateExecutionCode(code: string): string | null {
     return `The value ${inexact} is not a whole number of at most 15 digits. Put a larger one in quotes: "value": "1000000000000000000"`;
   }
 
+  // A key written with escapes hides its number from the check above
+  const numericValues = parsed.filter((tx) => typeof tx?.value === "number");
+  if (numericValues.length > typedNumbers.length) {
+    return `Write every "value" key without escapes`;
+  }
+
   for (const [index, tx] of parsed.entries()) {
     const name = `Transaction #${index + 1}`;
 
@@ -63,8 +69,7 @@ export function validateExecutionCode(code: string): string | null {
 
     if (
       typeof tx.value === "number"
-        ? // Also catches a key written with escapes, which the text check misses
-          typedNumbers.length === 0 || !EXACT_NUMBER.test(String(tx.value))
+        ? !EXACT_NUMBER.test(String(tx.value))
         : typeof tx.value !== "string" || !WHOLE_NUMBER.test(tx.value)
     ) {
       return `${name} has an invalid value. Must be a whole number in wei`;

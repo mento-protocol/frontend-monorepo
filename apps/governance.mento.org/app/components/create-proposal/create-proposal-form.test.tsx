@@ -273,6 +273,18 @@ describe("CreateProposalForm", () => {
     expect(html).toContain("<pre><code>code</code></pre>");
   });
 
+  it("says why execution code is refused", () => {
+    mocks.step = 2;
+    mocks.state = {
+      ...mocks.state,
+      code: `[{"address":"${validAddress}","value":1000000000000000000,"data":"0x"}]`,
+    };
+    render(<CreateProposalForm />);
+    expect(screen.getByRole("alert").textContent).toContain(
+      "Put a larger one in quotes",
+    );
+  });
+
   it("moves between execution and review for valid code", () => {
     mocks.step = 2;
     mocks.state = {

@@ -24,6 +24,7 @@ describe("proposal markdown", () => {
       '<p><strong>b</strong> <em>i</em> <a href="https://a.example">l</a></p>',
     ],
     ["a phone link", '<p><a href="tel:+49301234">call</a></p>'],
+    ["a text message link", '<p><a href="sms:+49301234">text</a></p>'],
     ["a list that starts at 3", '<ol start="3"><li>three</li></ol>'],
     [
       "characters that mean something in Markdown",

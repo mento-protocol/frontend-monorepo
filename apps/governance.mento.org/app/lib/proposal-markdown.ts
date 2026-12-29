@@ -27,9 +27,11 @@ export function htmlToMarkdown(html: string): string {
   );
 }
 
-/** The editor accepts phone links, which react-markdown drops by default. */
+/** Link types the editor accepts but react-markdown drops by default. */
 function urlTransform(url: string): string {
-  return /^tel:/i.test(url) ? url : defaultUrlTransform(url);
+  return /^(?:tel|sms|callto|cid|ftps?):/i.test(url)
+    ? url
+    : defaultUrlTransform(url);
 }
 
 /**

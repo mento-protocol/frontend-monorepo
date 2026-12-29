@@ -41,8 +41,11 @@ describe("validateExecutionCode", () => {
   });
 
   it("refuses a number whose key is written with escapes", () => {
-    const typed = `[{"address":"${address}","\\u0076alue":1.0000000000000001,"data":"0x"}]`;
-    expect(validateExecutionCode(typed)).toMatch(/invalid value/);
+    const typed = `[
+      {"address":"${address}","value":0,"data":"0x"},
+      {"address":"${address}","\\u0076alue":1.0000000000000001,"data":"0x"}
+    ]`;
+    expect(validateExecutionCode(typed)).toMatch(/without escapes/);
   });
 
   it.each(["1.5", "1 CELO", "", null, true, [5], { toString: null }])(
