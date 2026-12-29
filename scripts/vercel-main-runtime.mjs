@@ -181,10 +181,17 @@ function expectedOptionalTelemetryConsoleError(message, expectedOrigin) {
 function repeatsCrossOriginLoadFailure(message, expectedOrigin) {
   const text = message.text();
   const cors =
-    /^Access to (?:fetch|XMLHttpRequest) at '([^']+)' from origin '([^']+)' has been blocked by CORS policy: /.exec(
+    /^Access to (?:fetch|XMLHttpRequest) at '([^']+)'(?: \(redirected from '([^']+)'\))? from origin '([^']+)' has been blocked by CORS policy: /.exec(
       text,
     );
-  if (cors) return cors[2] === expectedOrigin && isCrossOrigin(cors[1]);
+  if (cors) {
+    const [, url, redirectedFrom = url, origin] = cors;
+    return (
+      origin === expectedOrigin &&
+      isCrossOrigin(url) &&
+      isCrossOrigin(redirectedFrom)
+    );
+  }
   return (
     text.startsWith("Failed to load resource: ") &&
     isCrossOrigin(message.location?.()?.url)

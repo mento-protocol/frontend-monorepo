@@ -893,6 +893,7 @@ for (const [layout, setting] of [
   ["braces over several lines", "registries: {\n  default: URL\n}"],
   ["braces closed with the entry", "namedRegistries: {\n  a: URL }"],
   ["braces on the next line", "registries:\n  { default: URL }"],
+  ["a space before the colon", "registries:\n  default : URL"],
   ["JSON-style braces", 'registries: {"default":"URL"}'],
   ["an entry's URL on its own line", "registries:\n  default:\n    URL"],
   ["the default registry on its own line", "registry:\n  URL"],

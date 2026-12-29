@@ -756,8 +756,9 @@ function unofficialRegistryWords(value) {
   return value.flatMap(({ line, text }) =>
     text
       .replace(/[{},]/g, " ")
-      // `"key":"url"` is valid in a flow map
+      // `"key":"url"` and `key : url` are valid too
       .replace(/(["'])\s*:/g, "$1: ")
+      .replace(/\s+:(?=\s|$)/g, ":")
       .split(/\s+/)
       .filter((word) => word !== "")
       .filter((word) => !/^[^/]*(?:\/[^/]+)?:$/.test(word))

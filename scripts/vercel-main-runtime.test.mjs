@@ -570,6 +570,10 @@ test("monitor ignores the console error Chromium adds when another origin fails"
       `Access to fetch at '${outside}' from origin '${origin}' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.`,
       `${origin}/`,
     ],
+    [
+      `Access to fetch at '${outside}' (redirected from 'https://other.example/') from origin '${origin}' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.`,
+      `${origin}/`,
+    ],
     ["Failed to load resource: net::ERR_FAILED", outside],
   ]) {
     page.emit("console", {
@@ -591,6 +595,10 @@ test("monitor still rejects console errors about its own origin", () => {
     ["Failed to load resource: net::ERR_FAILED", undefined],
     [
       `Access to fetch at '${origin}/api' from origin '${origin}' has been blocked by CORS policy: x`,
+      `${origin}/`,
+    ],
+    [
+      `Access to fetch at 'https://third-party.example/' (redirected from '${origin}/api') from origin '${origin}' has been blocked by CORS policy: x`,
       `${origin}/`,
     ],
     [
