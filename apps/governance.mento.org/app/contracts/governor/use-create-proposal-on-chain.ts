@@ -1,3 +1,4 @@
+import { isCallData } from "@/lib/execution-code";
 import { GovernorABI, useContracts } from "@repo/web3";
 import { useCallback } from "react";
 import {
@@ -5,11 +6,9 @@ import {
   Hex,
   encodeAbiParameters,
   hexToBigInt,
-  isHex,
   keccak256,
   parseAbiParameters,
   stringToBytes,
-  toHex,
 } from "viem";
 import {
   useWriteContract,
@@ -26,6 +25,12 @@ type ProposalCreateParams = {
   metadata: { title: string; description: string };
   transactions: TransactionItem[];
 };
+
+/** Never converts: a proposal must call exactly what its author typed. */
+function toCallData({ data }: TransactionItem): Hex {
+  if (!isCallData(data)) throw new Error("Proposal call data is not valid hex");
+  return data;
+}
 
 export const useCreateProposalOnChain = () => {
   const {
@@ -52,11 +57,7 @@ export const useCreateProposalOnChain = () => {
               proposal.transactions.map((transaction) =>
                 BigInt(transaction.value),
               ),
-              proposal.transactions.map((transaction) =>
-                isHex(transaction.data)
-                  ? transaction.data
-                  : toHex(transaction.data),
-              ),
+              proposal.transactions.map(toCallData),
               keccak256(stringToBytes(JSON.stringify(proposal.metadata))),
             ],
           ),
@@ -87,11 +88,7 @@ export const useCreateProposalOnChain = () => {
             proposal.transactions.map((transaction) =>
               BigInt(transaction.value),
             ),
-            proposal.transactions.map((transaction) =>
-              isHex(transaction.data)
-                ? transaction.data
-                : toHex(transaction.data),
-            ),
+            proposal.transactions.map(toCallData),
             JSON.stringify(proposal.metadata),
           ],
         },

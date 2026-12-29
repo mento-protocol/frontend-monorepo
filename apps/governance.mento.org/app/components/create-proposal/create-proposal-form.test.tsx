@@ -247,6 +247,8 @@ describe("CreateProposalForm", () => {
     `[{"address":"${validAddress}","value":0}]`,
     '[{"address":"bad","value":0,"data":"0x"}]',
     `[{"address":"${validAddress}","value":0,"data":"bad"}]`,
+    `[{"address":"${validAddress}","value":0,"data":"0x12 "}]`,
+    `[{"address":"${validAddress}","value":0,"data":"0x12zz"}]`,
   ])("validates execution code %s", (code) => {
     mocks.step = 2;
     mocks.state = { ...mocks.state, code };

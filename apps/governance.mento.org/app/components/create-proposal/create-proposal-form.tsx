@@ -1,10 +1,6 @@
 "use client";
 import { useProposals, useProposalThreshold } from "@/contracts/governor";
-import {
-  formatUnitsWithThousandSeparators,
-  useTokens,
-  isValidAddress,
-} from "@repo/web3";
+import { formatUnitsWithThousandSeparators, useTokens } from "@repo/web3";
 import TurndownService from "turndown";
 import ReactMarkdown from "react-markdown";
 import DOMPurify from "dompurify";
@@ -42,6 +38,7 @@ import {
   ADDITIONAL_ALLOWED_TAGS,
   ALLOWED_ATTR,
 } from "@/lib/sanitization";
+import { validateExecutionCode } from "@/lib/execution-code";
 import {
   CreateProposalProvider,
   CreateProposalStep,
@@ -284,60 +281,6 @@ const ExecutionCodeStep = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const validateExecutionCode = (code: string): string | null => {
-    // Check if code is empty or only whitespace
-    if (!code || code.trim() === "") {
-      return "Execution code is required";
-    }
-
-    try {
-      // Try to parse the JSON
-      const parsed = JSON.parse(code);
-
-      // Check if it's an array
-      if (!Array.isArray(parsed)) {
-        return "Execution code must be a JSON array";
-      }
-
-      // Check if array has at least one item
-      if (parsed.length === 0) {
-        return "Execution code must contain at least one transaction";
-      }
-
-      // Validate each transaction object
-      for (let i = 0; i < parsed.length; i++) {
-        const tx = parsed[i];
-
-        // Check required properties
-        if (!tx.address) {
-          return `Transaction #${i + 1} is missing the 'address' property`;
-        }
-
-        if (typeof tx.value === "undefined") {
-          return `Transaction #${i + 1} is missing the 'value' property`;
-        }
-
-        if (!tx.data) {
-          return `Transaction #${i + 1} is missing the 'data' property`;
-        }
-
-        // Check address format using proper validation
-        if (!isValidAddress(tx.address)) {
-          return `Transaction #${i + 1} has invalid address format. Must be a valid Ethereum address`;
-        }
-
-        // Check data format (basic check for 0x prefix)
-        if (typeof tx.data !== "string" || !tx.data.startsWith("0x")) {
-          return `Transaction #${i + 1} has invalid data format. Must be a hex string starting with 0x`;
-        }
-      }
-
-      return null;
-    } catch {
-      return "Invalid JSON format. Please check your syntax.";
-    }
-  };
-
   // Validate initial value on component mount
   useEffect(() => {
     setValidationError(validateExecutionCode(newProposal.code));
@@ -364,8 +307,8 @@ const ExecutionCodeStep = () => {
           Each transaction must have:
           <ul className="mt-1 pl-4 list-disc">
             <li>address: Contract address (0x...)</li>
-            <li>value: Number or BigInt</li>
-            <li>data: Hex string (0x...)</li>
+            <li>value: Whole number in wei. Put large values in quotes</li>
+            <li>data: Hex string of whole bytes (0x...)</li>
           </ul>
         </li>
       </ul>
