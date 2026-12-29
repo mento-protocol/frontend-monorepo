@@ -34,6 +34,8 @@ interface AdjustFormProps {
   troveData: BorrowPosition;
   debtToken: DebtTokenConfig;
   collateralSymbol: string;
+  /** Opens the form that repays everything and returns the collateral. */
+  onClosePosition: () => void;
 }
 
 const PLACEHOLDER = "\u2014";
@@ -93,6 +95,7 @@ export function AdjustForm({
   troveData,
   debtToken,
   collateralSymbol,
+  onClosePosition,
 }: AdjustFormProps) {
   const { address, isConnected } = useAccount();
   const chainId = useChainId();
@@ -197,12 +200,19 @@ export function AdjustForm({
     }
   }, [collDirection, collateralBalance, troveData.collateral]);
 
-  // Max debt handler
-  const handleMaxDebt = useCallback(() => {
-    if (debtDirection === "repay") {
-      setDebtInput(formatUnits(troveData.debt, 18));
-    }
-  }, [debtDirection, troveData.debt]);
+  // An open position must keep the minimum debt. The contract cuts a larger
+  // repayment down to this amount without an error, so never offer more.
+  const minDebt = systemParams?.minDebt;
+  const maxRepayment =
+    minDebt == null
+      ? null
+      : troveData.debt > minDebt
+        ? troveData.debt - minDebt
+        : 0n;
+
+  const handleRepayToMinimum = () => {
+    if (maxRepayment) setDebtInput(formatUnits(maxRepayment, 18));
+  };
 
   // Validation
   const insufficientCollBalance =
@@ -216,13 +226,13 @@ export function AdjustForm({
     collChange > 0n &&
     collChange > troveData.collateral;
 
-  const belowMinDebt =
-    newDebt > 0n &&
-    systemParams?.minDebt != null &&
-    newDebt < systemParams.minDebt;
+  const belowMinDebt = newDebt > 0n && minDebt != null && newDebt < minDebt;
 
   const exceedsCurrentDebt =
     debtDirection === "repay" && debtChange > 0n && debtChange > troveData.debt;
+
+  const repaysEverything =
+    debtDirection === "repay" && debtChange > 0n && newDebt === 0n;
 
   const liquidatableAdjustment =
     newDebt > 0n &&
@@ -237,6 +247,7 @@ export function AdjustForm({
     }
     if (exceedsCurrentCollateral) return "Exceeds current collateral";
     if (exceedsCurrentDebt) return "Exceeds current debt";
+    if (repaysEverything) return "Close the position to repay everything";
     if (belowMinDebt) return "Below minimum debt";
     if (liquidatableAdjustment) return "Position would be liquidatable";
     if (adjustTrove.isPending) return "Adjusting position...";
@@ -248,6 +259,7 @@ export function AdjustForm({
     collateralSymbol,
     exceedsCurrentCollateral,
     exceedsCurrentDebt,
+    repaysEverything,
     belowMinDebt,
     liquidatableAdjustment,
     adjustTrove.isPending,
@@ -387,11 +399,11 @@ export function AdjustForm({
           {debtDirection === "repay" && (
             <button
               type="button"
-              className="px-2 py-1 font-bold font-mono tracking-wider cursor-pointer rounded-md bg-primary/10 text-[11px] text-foreground transition-colors hover:bg-primary/20"
-              onClick={handleMaxDebt}
-              aria-label={`MAX ${debtToken.symbol}`}
+              className="px-2 py-1 font-bold font-mono tracking-wider cursor-pointer rounded-md bg-primary/10 text-[11px] whitespace-nowrap text-foreground transition-colors hover:bg-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
+              onClick={handleRepayToMinimum}
+              disabled={!maxRepayment}
             >
-              MAX
+              Repay to minimum
             </button>
           )}
           <div className="px-3 py-2 rounded-lg bg-muted/50">
@@ -399,9 +411,9 @@ export function AdjustForm({
           </div>
         </div>
 
-        {systemParams?.minDebt && (
+        {minDebt && (
           <p className="font-mono text-[11px] text-muted-foreground">
-            Min. debt: {formatDebtAmount(systemParams.minDebt, debtToken)}
+            Min. debt: {formatDebtAmount(minDebt, debtToken)}
           </p>
         )}
         {belowMinDebt && (
@@ -412,10 +424,25 @@ export function AdjustForm({
         {exceedsCurrentDebt && (
           <p className="text-xs text-destructive">Exceeds current debt</p>
         )}
+        {debtDirection === "repay" &&
+          !exceedsCurrentDebt &&
+          (repaysEverything || belowMinDebt) && (
+            <p className="text-xs text-muted-foreground">
+              An open position must keep the minimum debt. To repay everything,{" "}
+              <button
+                type="button"
+                className="cursor-pointer text-foreground underline underline-offset-2"
+                onClick={onClosePosition}
+              >
+                close the position
+              </button>
+              .
+            </p>
+          )}
       </div>
 
       {/* Before -> After comparison */}
-      {hasChanges && (
+      {hasChanges && !repaysEverything && (
         <div className="p-3 flex flex-col divide-y rounded-md border">
           <MetricRow
             label="LTV"

@@ -166,6 +166,7 @@ export function ManageTroveView({
   const chainId = useChainId();
   const { address: account } = useAccount();
   const [copied, setCopied] = useState(false);
+  const [activeTab, setActiveTab] = useState("adjust");
   const supportedDebtTokens = getSupportedDebtTokens(chainId);
   const resolvedDebtToken = tokenSymbol
     ? supportedDebtTokens.find((token) => token.symbol === tokenSymbol)
@@ -447,7 +448,7 @@ export function ManageTroveView({
       ) : (
         <Card className="!gap-0 !py-0">
           <CardContent className="!p-0">
-            <Tabs defaultValue="adjust">
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
               <TabsList className="p-0 w-full justify-start rounded-none border-b border-border bg-transparent">
                 <TabsTrigger
                   value="adjust"
@@ -476,6 +477,7 @@ export function ManageTroveView({
                       troveData={troveData}
                       debtToken={debtToken}
                       collateralSymbol={collateralSymbol}
+                      onClosePosition={() => setActiveTab("close")}
                     />
                   )}
                 </TabsContent>
