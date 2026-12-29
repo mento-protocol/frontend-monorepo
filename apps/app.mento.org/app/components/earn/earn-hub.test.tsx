@@ -250,6 +250,14 @@ describe("EarnHub", () => {
     expect(screen.getByText("0.20% per swap")).toBeTruthy();
   });
 
+  it("does not show an unknown stability pool rate as zero", async () => {
+    mocks.deployments = [
+      { chainId: 42220, token: { symbol: "GBPm", collateralSymbol: "CELO" } },
+    ];
+    render(<EarnHub />);
+    expect(await screen.findByText("Pool APY: null")).toBeTruthy();
+  });
+
   it("does not call a pool fees-only while its rewards are unknown", () => {
     mocks.pools = [
       fpmmPool({ poolAddr: "0xa", chainId: 143 }),
