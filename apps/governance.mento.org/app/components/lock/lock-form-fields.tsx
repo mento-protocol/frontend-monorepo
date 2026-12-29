@@ -47,16 +47,18 @@ const getFirstWednesdayAfterMinPeriod = () => {
 
 export function validateAmountWithinBalance(
   value: unknown,
-  mentoBalance: bigint,
+  mentoBalance: bigint | undefined,
 ) {
   if (value === undefined || value === null || value === "") return true;
   const normalized = String(value);
   if (!LOCK_AMOUNT_FORMAT.test(normalized)) return true;
+  if (mentoBalance === undefined) return "Your balance could not be loaded";
   return parseEther(normalized) <= mentoBalance || "Insufficient balance";
 }
 
 interface LockFormFieldsProps {
-  mentoBalance: bigint;
+  /** Undefined when the balance could not be read */
+  mentoBalance: bigint | undefined;
   lock?: LockWithExpiration;
   currentAddress?: string;
   amountLabel?: string;
@@ -393,10 +395,12 @@ export const LockFormFields = forwardRef<
   }, [veMentoReceived, isCalculating, onVeMentoCalculated]);
 
   const formattedMentoBalance = useMemo(() => {
+    if (mentoBalance === undefined) return "unavailable";
     return Number(formatUnits(mentoBalance, 18)).toLocaleString();
   }, [mentoBalance]);
 
   const handleMaxClick = () => {
+    if (mentoBalance === undefined) return;
     setValue(LOCKING_AMOUNT_FORM_KEY, formatUnits(mentoBalance, 18), {
       shouldValidate: true,
     });

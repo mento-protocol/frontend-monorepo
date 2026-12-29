@@ -115,7 +115,7 @@ function LockFormHarness({
   currentAddress,
   onVeMentoCalculated,
 }: {
-  mentoBalance: bigint;
+  mentoBalance: bigint | undefined;
   lock?: never;
   currentAddress?: string;
   onVeMentoCalculated?: (value: number, loading: boolean) => void;
@@ -147,6 +147,23 @@ function LockFormHarness({
 describe("LockFormFields balance validation", () => {
   afterEach(() => {
     cleanup();
+  });
+
+  it("reports an unknown balance instead of an insufficient one", async () => {
+    render(<LockFormHarness mentoBalance={undefined} />);
+    const amountInput = screen.getByTestId<HTMLInputElement>("lockAmountInput");
+
+    await act(async () => {});
+    expect(screen.getByText("Balance: unavailable")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "MAX" }));
+    expect(amountInput.value).toBe("");
+    fireEvent.change(amountInput, { target: { value: "1" } });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("amountError").textContent).toBe(
+        "Your balance could not be loaded",
+      );
+    });
   });
 
   it("revalidates the existing amount when the MENTO balance changes", async () => {

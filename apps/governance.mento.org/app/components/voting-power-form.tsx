@@ -36,7 +36,8 @@ export default function VotingPowerForm() {
   const { address } = useAccount();
   const { isLoading, refetch } = useLockInfo(address);
 
-  const { mentoBalance, veMentoBalance, refetchBalances } = useTokens();
+  const { mentoBalance, veMentoBalance, isBalanceError, refetchBalances } =
+    useTokens();
   const { locks, refetch: refetchLocks } = useLocksByAccount({
     account: address,
   });
@@ -132,7 +133,8 @@ export default function VotingPowerForm() {
   const lockFormRef = useRef<LockFormFieldsRef>(null);
 
   // Check if user has no locks, no veMENTO, and no locked MENTO
-  const hasNoLocks = summary.lockedMento === 0 && summary.totalVe === 0;
+  const hasNoLocks =
+    !isBalanceError && summary.lockedMento === 0 && summary.totalVe === 0;
 
   const formattedVeMentoReceived = useMemo(() => {
     return isCalculating ? "..." : veMentoReceived.toLocaleString();
@@ -160,7 +162,7 @@ export default function VotingPowerForm() {
             <CardContent>
               <LockFormFields
                 ref={lockFormRef}
-                mentoBalance={mentoBalance.value}
+                mentoBalance={isBalanceError ? undefined : mentoBalance.value}
                 currentAddress={address}
                 amountLabel="MENTO to lock"
                 amountPlaceholder="0"
@@ -236,6 +238,15 @@ export default function VotingPowerForm() {
                             {summary.delegatedOutVe.toLocaleString()}
                           </span>
                         </div>
+                        <hr className="border-border" />
+                      </>
+                    )}
+
+                    {isBalanceError && (
+                      <>
+                        <p className="text-sm text-destructive">
+                          veMENTO you received from others could not be loaded.
+                        </p>
                         <hr className="border-border" />
                       </>
                     )}

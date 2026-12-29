@@ -5,7 +5,7 @@ import { useAddTokens, useTokens } from "@/features/tokens";
 import { IconMento } from "@mento-protocol/ui";
 
 export function BalancesSummaryMento() {
-  const { mentoBalance, veMentoBalance } = useTokens();
+  const { mentoBalance, veMentoBalance, isBalanceError } = useTokens();
   const { addMento, addVeMento } = useAddTokens();
 
   const totalVotingPower =
@@ -14,6 +14,14 @@ export function BalancesSummaryMento() {
       : Number(veMentoBalance.formatted).toLocaleString(undefined, {
           maximumFractionDigits: 3,
         });
+
+  if (isBalanceError) {
+    return (
+      <p className="px-2 py-3 text-sm text-destructive">
+        Your balances could not be loaded.
+      </p>
+    );
+  }
 
   return (
     <div className="flex w-full flex-col">

@@ -26,6 +26,7 @@ type Proposal = {
 };
 const mocks = vi.hoisted(() => ({
   balance: 100n,
+  balanceError: false,
   balanceLoading: false,
   error: null as Error | null,
   loading: false,
@@ -64,6 +65,7 @@ vi.mock("@repo/web3", () => ({
   useTokens: () => ({
     veMentoBalance: { value: mocks.balance },
     isBalanceLoading: mocks.balanceLoading,
+    isBalanceError: mocks.balanceError,
   }),
 }));
 vi.mock("next/link", () => ({
@@ -164,6 +166,7 @@ function proposal(id: number, state?: string): Proposal {
 beforeEach(() => {
   vi.clearAllMocks();
   Object.assign(mocks, {
+    balanceError: false,
     balance: 100n,
     balanceLoading: false,
     error: null,
@@ -226,6 +229,15 @@ describe("ProposalList", () => {
       );
     }
     expect(screen.getAllByText("votes:1").length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByRole("link", { name: /Create New Proposal/ }),
+    ).toHaveLength(2);
+  });
+
+  it("keeps proposal creation reachable when the balance could not be read", () => {
+    mocks.balanceError = true;
+    mocks.balance = 0n;
+    render(<ProposalList />);
     expect(
       screen.getAllByRole("link", { name: /Create New Proposal/ }),
     ).toHaveLength(2);

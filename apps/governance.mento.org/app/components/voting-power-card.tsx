@@ -11,7 +11,7 @@ import { useAccount } from "@repo/web3/wagmi";
 
 export const VotingPowerCard = () => {
   const { isConnected, address } = useAccount();
-  const { mentoBalance } = useTokens();
+  const { mentoBalance, isBalanceError } = useTokens();
   const { lock, hasLock, activeLocks } = useLockInfo(address);
 
   // Get locks for delegation calculation
@@ -52,9 +52,11 @@ export const VotingPowerCard = () => {
         <div className="flex items-center justify-between">
           <span className="text-muted-foreground">MENTO</span>
           <span>
-            {NumbersService.parseNumericValue(
-              formatUnits(mentoBalance.value, mentoBalance.decimals),
-            )}
+            {isBalanceError
+              ? "Unavailable"
+              : NumbersService.parseNumericValue(
+                  formatUnits(mentoBalance.value, mentoBalance.decimals),
+                )}
           </span>
         </div>
         <hr className="border-[var(--border-tertiary)]" />

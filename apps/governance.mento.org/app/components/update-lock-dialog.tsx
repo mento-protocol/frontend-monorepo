@@ -30,7 +30,7 @@ export function UpdateLockDialog({
   onLockUpdated,
 }: UpdateLockDialogProps) {
   const { address } = useAccount();
-  const { mentoBalance } = useTokens();
+  const { mentoBalance, isBalanceError } = useTokens();
 
   const methods = useForm();
   const [veMentoReceived, setVeMentoReceived] = useState(0);
@@ -57,7 +57,7 @@ export function UpdateLockDialog({
         <FormProvider {...methods}>
           <CreateLockProvider onLockConfirmation={handleLockUpdated}>
             <LockFormFields
-              mentoBalance={mentoBalance.value}
+              mentoBalance={isBalanceError ? undefined : mentoBalance.value}
               lock={lock}
               currentAddress={address}
               amountLabel="MENTO to add to the lock"
