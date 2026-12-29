@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import DOMPurify from "dompurify";
+import { urlTransform } from "@/lib/proposal-markdown";
 import { BASE_ALLOWED_TAGS, ALLOWED_ATTR } from "@/lib/sanitization";
 
 function decodeHtmlEntities(text: string): string {
@@ -20,6 +21,13 @@ function sanitizeHtml(html: string): string {
     ALLOWED_TAGS: BASE_ALLOWED_TAGS,
     ALLOWED_ATTR,
   });
+}
+
+/** Completes addresses such as `mento.org`; leaves `mailto:` and others alone. */
+function toPublicHref(href: string | undefined): string | undefined {
+  if (!href) return undefined;
+  if (/^http:\/\//i.test(href)) return href.replace(/^http:/i, "https:");
+  return /^[a-z][a-z\d+.-]*:/i.test(href) ? href : `https://${href}`;
 }
 
 interface ProposalDescriptionProps {
@@ -52,15 +60,12 @@ export const ProposalDescription = ({
               <div data-testid="proposalDescriptionLabel">
                 <Markdown
                   remarkPlugins={[remarkGfm]}
+                  urlTransform={urlTransform}
                   components={{
                     a: (props) => (
                       <a
                         {...props}
-                        href={
-                          props.href?.includes("https")
-                            ? props.href
-                            : `https://${props.href?.replace("http://", "")}`
-                        }
+                        href={toPublicHref(props.href)}
                         target="_blank"
                         rel="noopener noreferrer"
                       />

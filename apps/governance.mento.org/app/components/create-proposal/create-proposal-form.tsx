@@ -37,7 +37,11 @@ import {
   ADDITIONAL_ALLOWED_TAGS,
   ALLOWED_ATTR,
 } from "@/lib/sanitization";
-import { htmlToMarkdown, markdownToHtml } from "@/lib/proposal-markdown";
+import {
+  htmlToMarkdown,
+  markdownToHtml,
+  urlTransform,
+} from "@/lib/proposal-markdown";
 import { validateExecutionCode } from "@/lib/execution-code";
 import {
   CreateProposalProvider,
@@ -198,7 +202,9 @@ const ProposalDetailsStep = () => {
             {newProposal.title}
           </h2>
           <div className="prose prose-invert">
-            <ReactMarkdown>{markdownPreview}</ReactMarkdown>
+            <ReactMarkdown urlTransform={urlTransform}>
+              {markdownPreview}
+            </ReactMarkdown>
           </div>
         </TabsContent>
       </Tabs>

@@ -23,6 +23,12 @@ describe("proposal markdown", () => {
       "bold, italic and links",
       '<p><strong>b</strong> <em>i</em> <a href="https://a.example">l</a></p>',
     ],
+    [
+      "bold text after a typed tag",
+      "<p>&lt;address&gt; <strong>b</strong> o_r</p>",
+    ],
+    ["a typed entity", "<p>&amp;copy; AT&amp;T</p>"],
+    ["a typed 1)", "<p>1) one ~5~</p>"],
     ["a phone link", '<p><a href="tel:+49301234">call</a></p>'],
     ["a text message link", '<p><a href="sms:+49301234">text</a></p>'],
     ["a list that starts at 3", '<ol start="3"><li>three</li></ol>'],

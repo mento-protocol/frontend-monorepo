@@ -20,6 +20,16 @@ export function htmlToMarkdown(html: string): string {
     },
   });
 
+  // Text that Markdown would read as a tag, an entity, a numbered list or (on
+  // the published page) as struck through. Turndown leaves these alone.
+  const escape = turndownService.escape.bind(turndownService);
+  turndownService.escape = (text) =>
+    escape(text)
+      .replace(/<(?=[a-z/!?])/gi, "\\<")
+      .replace(/&(?=#?\w+;)/g, "\\&")
+      .replace(/~/g, "\\~")
+      .replace(/^(\d+)\)(?=\s|$)/, "$1\\)");
+
   // Turndown drops the last line break of a code block. Add one to be dropped,
   // so that a blank last line survives.
   return turndownService.turndown(
@@ -28,7 +38,7 @@ export function htmlToMarkdown(html: string): string {
 }
 
 /** Link types the editor accepts but react-markdown drops by default. */
-function urlTransform(url: string): string {
+export function urlTransform(url: string): string {
   return /^(?:tel|sms|callto|cid|ftps?):/i.test(url)
     ? url
     : defaultUrlTransform(url);
