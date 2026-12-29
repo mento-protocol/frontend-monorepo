@@ -21,6 +21,7 @@ import {
   useEffect,
   useState,
 } from "react";
+import { validateExecutionCode } from "@/lib/execution-code";
 import { TxDialog } from "../tx-dialog/tx-dialog";
 
 export enum CreateProposalStep {
@@ -128,6 +129,19 @@ export const CreateProposalProvider = ({
   );
 
   const submitProposal = useCallback(() => {
+    // Retry comes here too, so check what is about to be signed
+    const isIncomplete =
+      !newProposal.title.trim() || !newProposal.description.trim();
+    if (isIncomplete || validateExecutionCode(newProposal.code)) {
+      setTxDialogOpen(false);
+      setStep(
+        isIncomplete
+          ? CreateProposalStep.content
+          : CreateProposalStep.execution,
+      );
+      return;
+    }
+
     setTxDialogOpen(true);
     let transactions: TransactionItem[] = [];
     try {
@@ -291,6 +305,9 @@ export const CreateProposalProvider = ({
   useEffect(() => {
     if (creationState === "ready") {
       setCreationState("mounting");
+      // This loads the other network's draft, which the author has not reviewed
+      setTxDialogOpen(false);
+      setStep(CreateProposalStep.content);
     }
     // Only update on chainID change, otherwise we will end up in an infinite loop
     // eslint-disable-next-line react-hooks/exhaustive-deps

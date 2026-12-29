@@ -428,8 +428,10 @@ export function TipTapFloatingMenu({ editor }: { editor: Editor }) {
   }, [flatFilteredItems, debouncedSearch]);
 
   useEffect(() => {
-    if (selectedIndex >= 0 && itemRefs.current[selectedIndex]) {
-      itemRefs.current[selectedIndex]?.focus();
+    // Only show the highlighted item. Focusing it would take the cursor out of
+    // the editor, and the menu already gets its keys from there.
+    if (selectedIndex >= 0) {
+      itemRefs.current[selectedIndex]?.scrollIntoView?.({ block: "nearest" });
     }
   }, [selectedIndex]);
 
@@ -489,6 +491,10 @@ export function TipTapFloatingMenu({ editor }: { editor: Editor }) {
         transform: "translateY(-100%)", // Move up by menu height
       }}
     >
+      {/* Focus stays in the editor, so say which item Enter would run */}
+      <div role="status" className="sr-only">
+        {flatFilteredItems[Math.max(selectedIndex, 0)]?.title}
+      </div>
       <Command
         role="listbox"
         ref={commandRef}

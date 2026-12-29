@@ -1,11 +1,6 @@
 "use client";
 import { useProposals, useProposalThreshold } from "@/contracts/governor";
-import {
-  formatUnitsWithThousandSeparators,
-  useTokens,
-  isValidAddress,
-} from "@repo/web3";
-import TurndownService from "turndown";
+import { formatUnitsWithThousandSeparators, useTokens } from "@repo/web3";
 import ReactMarkdown from "react-markdown";
 import DOMPurify from "dompurify";
 import {
@@ -43,6 +38,12 @@ import {
   ALLOWED_ATTR,
 } from "@/lib/sanitization";
 import {
+  htmlToMarkdown,
+  markdownToHtml,
+  urlTransform,
+} from "@/lib/proposal-markdown";
+import { validateExecutionCode } from "@/lib/execution-code";
+import {
   CreateProposalProvider,
   CreateProposalStep,
   useCreateProposal,
@@ -67,56 +68,6 @@ function extractTextFromHtml(html: string): string {
 const isTextInvalid = (html: string) => {
   const text = extractTextFromHtml(html);
   return text.length < 100;
-};
-
-// Convert HTML to Markdown for preview purposes
-const htmlToMarkdown = (html: string): string => {
-  const turndownService = new TurndownService({
-    headingStyle: "atx", // Use # style headings instead of underline style
-    codeBlockStyle: "fenced",
-    emDelimiter: "*",
-    hr: "---", // Use --- for horizontal rules instead of *
-  });
-
-  // Add custom rule for HR elements
-  turndownService.addRule("horizontalRule", {
-    filter: "hr",
-    replacement: function () {
-      return "\n\n---\n\n";
-    },
-  });
-
-  return turndownService.turndown(html);
-};
-
-// Convert Markdown to HTML for the editor
-const markdownToHtml = (markdown: string): string => {
-  // Basic markdown to HTML conversion
-  let html = markdown
-    // Horizontal rules (must come before other replacements)
-    .replace(/^---$/gim, "<hr>")
-    .replace(/^\*\*\*$/gim, "<hr>")
-    .replace(/^___$/gim, "<hr>")
-    // Headers
-    .replace(/^### (.*$)/gim, "<h3>$1</h3>")
-    .replace(/^## (.*$)/gim, "<h2>$1</h2>")
-    .replace(/^# (.*$)/gim, "<h1>$1</h1>")
-    // Bold
-    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-    // Italic (but not HR)
-    .replace(/(?<!\*)\*(?!\*)(.+?)\*(?!\*)/g, "<em>$1</em>")
-    // Links
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>')
-    // Line breaks
-    .replace(/\n\n/g, "</p><p>")
-    .replace(/\n/g, "<br>");
-
-  // Wrap in paragraph tags if needed
-  if (!html.startsWith("<")) {
-    html = "<p>" + html + "</p>";
-  }
-
-  return html;
 };
 
 const ProposalDetailsStep = () => {
@@ -251,7 +202,9 @@ const ProposalDetailsStep = () => {
             {newProposal.title}
           </h2>
           <div className="prose prose-invert">
-            <ReactMarkdown>{markdownPreview}</ReactMarkdown>
+            <ReactMarkdown urlTransform={urlTransform}>
+              {markdownPreview}
+            </ReactMarkdown>
           </div>
         </TabsContent>
       </Tabs>
@@ -284,60 +237,6 @@ const ExecutionCodeStep = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const validateExecutionCode = (code: string): string | null => {
-    // Check if code is empty or only whitespace
-    if (!code || code.trim() === "") {
-      return "Execution code is required";
-    }
-
-    try {
-      // Try to parse the JSON
-      const parsed = JSON.parse(code);
-
-      // Check if it's an array
-      if (!Array.isArray(parsed)) {
-        return "Execution code must be a JSON array";
-      }
-
-      // Check if array has at least one item
-      if (parsed.length === 0) {
-        return "Execution code must contain at least one transaction";
-      }
-
-      // Validate each transaction object
-      for (let i = 0; i < parsed.length; i++) {
-        const tx = parsed[i];
-
-        // Check required properties
-        if (!tx.address) {
-          return `Transaction #${i + 1} is missing the 'address' property`;
-        }
-
-        if (typeof tx.value === "undefined") {
-          return `Transaction #${i + 1} is missing the 'value' property`;
-        }
-
-        if (!tx.data) {
-          return `Transaction #${i + 1} is missing the 'data' property`;
-        }
-
-        // Check address format using proper validation
-        if (!isValidAddress(tx.address)) {
-          return `Transaction #${i + 1} has invalid address format. Must be a valid Ethereum address`;
-        }
-
-        // Check data format (basic check for 0x prefix)
-        if (typeof tx.data !== "string" || !tx.data.startsWith("0x")) {
-          return `Transaction #${i + 1} has invalid data format. Must be a hex string starting with 0x`;
-        }
-      }
-
-      return null;
-    } catch {
-      return "Invalid JSON format. Please check your syntax.";
-    }
-  };
-
   // Validate initial value on component mount
   useEffect(() => {
     setValidationError(validateExecutionCode(newProposal.code));
@@ -364,8 +263,8 @@ const ExecutionCodeStep = () => {
           Each transaction must have:
           <ul className="mt-1 pl-4 list-disc">
             <li>address: Contract address (0x...)</li>
-            <li>value: Number or BigInt</li>
-            <li>data: Hex string (0x...)</li>
+            <li>value: Whole number in wei. Put large values in quotes</li>
+            <li>data: Hex string of whole bytes (0x...)</li>
           </ul>
         </li>
       </ul>
@@ -404,6 +303,11 @@ const ExecutionCodeStep = () => {
           onChange={handleCodeChange}
           data-testid="executionCodeInput"
         />
+        {newProposal.code && validationError && (
+          <p role="alert" className="mt-1 text-sm text-destructive">
+            {validationError}
+          </p>
+        )}
       </div>
       <div className="gap-4 md:flex-row-reverse md:justify-between flex flex-col items-center">
         <Button
@@ -658,7 +562,13 @@ const ReviewStep = () => {
 function CreateProposalSteps() {
   const { step } = useCreateProposal();
   const { isConnected } = useAccount();
-  const { veMentoBalance, mentoBalance, isBalanceLoading } = useTokens();
+  const {
+    veMentoBalance,
+    mentoBalance,
+    isBalanceLoading,
+    isBalanceError,
+    refetchBalances,
+  } = useTokens();
   const { proposalThreshold, isLoadingProposalThreshold } =
     useProposalThreshold();
 
@@ -679,6 +589,27 @@ function CreateProposalSteps() {
       <div className="flex h-full min-h-[188px] items-center justify-center">
         <IconLoading />
       </div>
+    );
+  }
+
+  if (isBalanceError) {
+    return (
+      <>
+        <h2 className="mb-4 text-lg font-medium md:text-3xl">
+          Your veMENTO balance could not be loaded
+        </h2>
+        <p className="mb-8 text-sm text-muted-foreground">
+          Without it, we cannot tell whether you have enough veMENTO to create a
+          proposal. Please try again.
+        </p>
+        <Button
+          className="h-10 w-full"
+          clipped="default"
+          onClick={() => void refetchBalances()}
+        >
+          Retry
+        </Button>
+      </>
     );
   }
 
