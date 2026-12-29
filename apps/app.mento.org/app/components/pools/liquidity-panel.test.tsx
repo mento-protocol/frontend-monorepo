@@ -211,7 +211,8 @@ describe("LiquidityPanel", () => {
     expect(screen.getByRole("status").textContent).toContain(
       "could not be loaded",
     );
-    expect(screen.getByText("remove form")).toBeTruthy();
+    expect(screen.queryByText("remove form")).toBeNull();
+    expect(screen.getByText(/once your balance is loaded/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Remove Liquidity" }).title).toBe(
       "Your balance is not loaded",
     );

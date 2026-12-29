@@ -154,7 +154,9 @@ export function LiquidityPanel({
 
       if (delta === 0n) return;
 
-      const baseBalance = optimisticLpBalance ?? lpBalance ?? 0n;
+      // Without a known balance there is nothing to add the change to
+      const baseBalance = optimisticLpBalance ?? lpBalance;
+      if (baseBalance === undefined) return;
       const nextBalance = baseBalance + delta;
       setOptimisticLpBalance(nextBalance > 0n ? nextBalance : 0n);
     },
@@ -382,6 +384,13 @@ export function LiquidityPanel({
           header={formTabs}
           disabled={disabled}
         />
+      ) : isLpBalanceUnknown ? (
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
+          {formTabs}
+          <p className="px-6 py-8 text-sm text-muted-foreground">
+            You can remove liquidity once your balance is loaded.
+          </p>
+        </div>
       ) : (
         <RemoveLiquidityForm
           pool={pool}
