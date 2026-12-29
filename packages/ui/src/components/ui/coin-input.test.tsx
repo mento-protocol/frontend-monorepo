@@ -180,6 +180,36 @@ describe("CoinInput", () => {
     expect(input.value).toBe(value);
   });
 
+  it("keeps the amount when part of it is dragged within the field", () => {
+    render(<CoinInput aria-label="Amount" defaultValue="1000.50" />);
+    const input = screen.getByLabelText<HTMLInputElement>("Amount");
+    const drop = () =>
+      fireEvent.drop(input, { dataTransfer: { getData: () => "50" } });
+
+    fireEvent.dragStart(input);
+    expect(drop()).toBe(false);
+    expect(input.value).toBe("1000.50");
+
+    fireEvent.dragEnd(input);
+    drop();
+    expect(input.value).toBe("50");
+  });
+
+  it("goes back to an amount that a form wrote into the field", () => {
+    vi.useFakeTimers();
+    render(<CoinInput aria-label="Amount" defaultValue="5" />);
+    const input = screen.getByLabelText<HTMLInputElement>("Amount");
+    fireEvent.keyDown(input, { key: "1" });
+    input.value = "1000";
+
+    // Autofill comes without a key press
+    fireEvent.focus(input);
+    fireEvent.input(input, { target: { value: "1,234" } });
+    vi.runAllTimers();
+
+    expect(input.value).toBe("1000");
+  });
+
   it("leaves a read-only field alone", () => {
     const onChange = vi.fn();
     render(
@@ -203,7 +233,9 @@ describe("CoinInput", () => {
 
     expect(isLeftToBrowser("42")).toBe(true);
     expect(isLeftToBrowser("1.234")).toBe(false);
-    expect(toastError).toHaveBeenCalledOnce();
+    // The browser would read the comma its own way
+    expect(isLeftToBrowser("12,5")).toBe(false);
+    expect(toastError).toHaveBeenCalledTimes(2);
   });
 
   it("does not take a typed decimal point for a pasted separator", () => {

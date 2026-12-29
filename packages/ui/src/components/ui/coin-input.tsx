@@ -69,6 +69,7 @@ function CoinInput({
   // `value` prop to go back to, and blanking it would hide the amount that its
   // form still holds.
   const valueBeforeEdit = React.useRef("");
+  const isDraggingOwnText = React.useRef(false);
   const rememberValue = (e: React.SyntheticEvent<HTMLInputElement>) => {
     valueBeforeEdit.current = e.currentTarget.value;
   };
@@ -91,6 +92,7 @@ function CoinInput({
     // Allow empty string
     if (currentValue === "") {
       onChange?.(e);
+      valueBeforeEdit.current = "";
       return;
     }
 
@@ -151,6 +153,7 @@ function CoinInput({
     ) {
       // Note: Multiple leading zeros are now allowed, matching Uniswap's behavior
       onChange?.(eventForCallback); // Pass the appropriate event object
+      valueBeforeEdit.current = currentValue;
     } else {
       restorePreviousValue(e);
     }
@@ -175,7 +178,14 @@ function CoinInput({
     }
     // A number input reports no caret, so the text cannot be put in its place.
     // The browser inserts it there itself.
-    if (input.selectionStart === null) return;
+    if (input.selectionStart === null) {
+      // It would insert the original text, whose separators it reads its own way
+      if (amount.value !== text.trim()) {
+        e.preventDefault();
+        refuseAmount(text, { status: "invalid" });
+      }
+      return;
+    }
     e.preventDefault();
     if (replaceAll) {
       input.focus();
@@ -246,14 +256,26 @@ function CoinInput({
         className,
       )}
       onChange={handleChange}
+      onFocusCapture={rememberValue}
       onKeyDownCapture={rememberValue}
       onPaste={(e) =>
         insertAmount(e, e.clipboardData?.getData("text"), { replaceAll: false })
       }
       // The caret does not follow the pointer, so a dropped amount replaces all
-      onDrop={(e) =>
-        insertAmount(e, e.dataTransfer?.getData("text"), { replaceAll: true })
-      }
+      onDrop={(e) => {
+        // Part of this amount, dragged by accident: leave the amount alone
+        if (isDraggingOwnText.current) e.preventDefault();
+        else
+          insertAmount(e, e.dataTransfer?.getData("text"), {
+            replaceAll: true,
+          });
+      }}
+      onDragStart={() => {
+        isDraggingOwnText.current = true;
+      }}
+      onDragEnd={() => {
+        isDraggingOwnText.current = false;
+      }}
       onKeyDown={handleKeyDown}
       inputMode="decimal"
       {...props}
