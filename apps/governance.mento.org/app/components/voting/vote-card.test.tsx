@@ -193,8 +193,20 @@ describe("VoteCard", () => {
     render(<VoteCard proposal={proposal} votingDeadline={undefined} />);
 
     const props = mocks.voteCardContent.mock.calls.at(-1)?.[0];
-    expect(props?.hasQuorum).toBeUndefined();
-    expect(props?.quorumNeededFormatted).toBeUndefined();
+    expect(props).toMatchObject({
+      hasQuorum: undefined,
+      quorumNeededFormatted: undefined,
+    });
+  });
+
+  it("treats a quorum of zero as known and met", () => {
+    mocks.quorumNeeded = 0n;
+    render(<VoteCard proposal={proposal} votingDeadline={undefined} />);
+
+    expect(mocks.voteCardContent.mock.calls.at(-1)?.[0]).toMatchObject({
+      hasQuorum: true,
+      quorumNeededFormatted: "0",
+    });
   });
 
   it("cancels the queued operation of a proposal that sends CELO", () => {

@@ -12,7 +12,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@mento-protocol/ui";
-import { CheckCircle2, CircleCheck, XCircle, XCircleIcon } from "lucide-react";
+import {
+  CheckCircle2,
+  CircleCheck,
+  HelpCircle,
+  XCircle,
+  XCircleIcon,
+} from "lucide-react";
 import { ComponentProps, useMemo } from "react";
 import spacetime from "spacetime";
 
@@ -336,16 +342,14 @@ export const VoteCardContent = ({
   const isVotedForApprove = recordedVoteSupport === 1;
   const isVotedForAbstain = recordedVoteSupport === 2;
   const isVotedForReject = recordedVoteSupport === 0;
-  const quorumLabel = useMemo(() => {
-    let label: string;
-
-    if (hasQuorum === undefined) label = "Quorum unknown";
-    else if (isVotingOpen)
-      label = hasQuorum ? "Quorum met" : "Quorum not yet met";
-    else label = hasQuorum ? "Quorum met" : "Quorum not met";
-
-    return label;
-  }, [isVotingOpen, hasQuorum]);
+  const isQuorumUnknown = !isQuorumMissed && hasQuorum === undefined;
+  const quorumLabel = isQuorumUnknown
+    ? "Quorum unknown"
+    : !isQuorumMissed
+      ? "Quorum met"
+      : isVotingOpen
+        ? "Quorum not yet met"
+        : "Quorum not met";
 
   return (
     <Card className={cardClassName}>
@@ -394,7 +398,9 @@ export const VoteCardContent = ({
             ) : null}
 
             <div className="gap-2 flex items-center">
-              {!hasQuorum ? (
+              {isQuorumUnknown ? (
+                <HelpCircle size={16} className="text-muted-foreground" />
+              ) : isQuorumMissed ? (
                 <XCircleIcon size={16} className="text-white" />
               ) : (
                 <CheckCircle2 size={16} className="text-white" />

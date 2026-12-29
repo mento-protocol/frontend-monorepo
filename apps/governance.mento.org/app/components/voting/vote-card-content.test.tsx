@@ -41,6 +41,7 @@ vi.mock("@mento-protocol/ui", () => {
 vi.mock("lucide-react", () => ({
   CheckCircle2: () => <span>check</span>,
   CircleCheck: () => <span>approved</span>,
+  HelpCircle: () => <span>unknown icon</span>,
   XCircle: () => <span>rejected</span>,
   XCircleIcon: () => <span>cancel icon</span>,
 }));
@@ -222,11 +223,16 @@ describe("VoteCardContent", () => {
       forVotes: 10n,
       againstVotes: 5n,
     });
-    expect(screen.getByText("Quorum unknown")).toBeTruthy();
+    expect(screen.getByText("Quorum not met")).toBeTruthy();
     expect(screen.getByTestId("quorumReachedLabel").textContent).toBe("");
     // More power for than against leaves the quorum as the only reason
     expect(screen.getByText("Quorum Not Met")).toBeTruthy();
     expect(screen.getByText(/did not reach the required quorum/)).toBeTruthy();
+  });
+
+  it("says so while the quorum is unknown", () => {
+    renderCard({ hasQuorum: undefined, quorumNeededFormatted: undefined });
+    expect(screen.getByText("Quorum unknown")).toBeTruthy();
   });
 
   it("blames the NO votes when abstainers were not the majority", () => {
