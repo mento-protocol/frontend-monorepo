@@ -87,25 +87,38 @@ export function PoolsView() {
     data: positionBalances,
     isLoading: isPositionsLoading,
     isError: isPositionsError,
+    refetch: refetchPositions,
   } = useReadContracts({
-    allowFailure: false,
+    // One failing chain must not hide the positions on the others
+    allowFailure: true,
     contracts: positionContracts,
     query: {
       enabled: isConnected && !!address && positionContracts.length > 0,
     },
   });
-  const positionBalancesByPool = useMemo(() => {
-    if (!positionBalances?.length) return new Map<string, bigint>();
+  const { positionBalancesByPool, failedPositionChainIds } = useMemo(() => {
+    const balances = new Map<string, bigint>();
+    const failedChainIds = new Set<ChainId>();
 
-    return new Map(
-      pools
-        .filter((pool) => pool.poolType === "FPMM")
-        .map((pool, index) => [
-          `${pool.chainId}:${pool.poolAddr.toLowerCase()}`,
-          positionBalances[index] ?? 0n,
-        ]),
-    );
-  }, [pools, positionBalances]);
+    pools
+      .filter((pool) => pool.poolType === "FPMM")
+      .forEach((pool, index) => {
+        const read = positionBalances?.[index];
+        if (read?.status === "success") {
+          balances.set(
+            `${pool.chainId}:${pool.poolAddr.toLowerCase()}`,
+            read.result,
+          );
+        } else if (read?.status === "failure" || isPositionsError) {
+          failedChainIds.add(pool.chainId);
+        }
+      });
+
+    return {
+      positionBalancesByPool: balances,
+      failedPositionChainIds: Array.from(failedChainIds),
+    };
+  }, [pools, positionBalances, isPositionsError]);
   const poolsWithPositions = useMemo(() => {
     if (positionBalancesByPool.size === 0) return new Set<string>();
 
@@ -182,8 +195,8 @@ export function PoolsView() {
   const canApplyPositionsFilter =
     !isConnected ||
     isPositionsLoading ||
-    !isPositionsError ||
-    poolsWithPositions.size > 0;
+    failedPositionChainIds.length === 0 ||
+    positionBalancesByPool.size > 0;
 
   const filteredPools = useMemo(() => {
     let result = pools;
@@ -236,6 +249,7 @@ export function PoolsView() {
   const showNoPools = !isLoading && !isError && pools.length === 0;
   const showPoolsWarning = isPoolsPartialError && pools.length > 0;
   const showRewardsWarning = isRewardsError;
+  const showPositionsWarning = isConnected && failedPositionChainIds.length > 0;
 
   return (
     <>
@@ -267,6 +281,16 @@ export function PoolsView() {
               failedPoolChainIds,
             )} is unavailable. Retry to refresh the full cross-chain list.`}
             onRetry={() => void refetch()}
+          />
+        )}
+
+        {showPositionsWarning && (
+          <InlineWarningCard
+            title="Some of your positions could not be loaded"
+            description={`Your balances on ${formatChainList(
+              failedPositionChainIds,
+            )} are unavailable. Your funds are not affected. Pools you already hold may show Deposit instead of Manage.`}
+            onRetry={() => void refetchPositions()}
           />
         )}
 

@@ -11,7 +11,22 @@ import { PoolsView } from "./pools-view";
 
 const replaceMock = vi.fn();
 const refetchMock = vi.fn();
+const refetchPositionsMock = vi.fn();
 const currentSearch = { value: "" };
+const readsMock = vi.fn();
+const pools = [
+  { chainId: 42220, poolAddr: "0xCeloPool" },
+  { chainId: 143, poolAddr: "0xMonadPool" },
+].map((pool) => ({
+  ...pool,
+  poolType: "FPMM",
+  token0: { symbol: "cUSD", name: "Celo Dollar" },
+  token1: { symbol: "CELO", name: "Celo" },
+}));
+const wallet = {
+  address: undefined as string | undefined,
+  isConnected: false,
+};
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -66,21 +81,7 @@ vi.mock("@mento-protocol/ui", () => ({
 
 vi.mock("@repo/web3", () => ({
   useAllPoolsList: () => ({
-    data: [
-      {
-        chainId: 42220,
-        poolAddr: "0xpool",
-        poolType: "FPMM",
-        token0: {
-          symbol: "cUSD",
-          name: "Celo Dollar",
-        },
-        token1: {
-          symbol: "CELO",
-          name: "Celo",
-        },
-      },
-    ],
+    data: pools,
     isLoading: false,
     isFetchingMore: false,
     isError: false,
@@ -102,27 +103,41 @@ vi.mock("@repo/web3", () => ({
       name: "Celo",
       iconUrl: "/celo.png",
     },
+    143: {
+      name: "Monad",
+      iconUrl: "/monad.png",
+    },
   },
-  useVisibleChains: () => [42220],
+  useVisibleChains: () => [42220, 143],
 }));
 
 vi.mock("@repo/web3/wagmi", () => ({
-  useAccount: () => ({
-    address: undefined,
-    isConnected: false,
-  }),
-  useReadContracts: () => ({
-    data: undefined,
+  useAccount: () => wallet,
+  useReadContracts: (config: { allowFailure: boolean }) => ({
     isLoading: false,
-    isError: false,
+    refetch: refetchPositionsMock,
+    ...readsMock(config),
   }),
 }));
 
 vi.mock("./pools-table", () => ({
-  PoolsTable: ({ pools }: { pools: Array<{ poolAddr: string }> }) => (
-    <div data-testid="pools-table">
-      {pools.map((pool) => pool.poolAddr).join(",")}
-    </div>
+  PoolsTable: ({
+    pools,
+    positionBalancesByPool,
+  }: {
+    pools: Array<{ poolAddr: string }>;
+    positionBalancesByPool: Map<string, bigint>;
+  }) => (
+    <>
+      <div data-testid="pools-table">
+        {pools.map((pool) => pool.poolAddr).join(",")}
+      </div>
+      <div data-testid="positions">
+        {Array.from(positionBalancesByPool, ([key, value]) =>
+          [key, value].join("="),
+        ).join(",")}
+      </div>
+    </>
   ),
 }));
 
@@ -139,6 +154,9 @@ describe("PoolsView", () => {
     currentSearch.value = "";
     replaceMock.mockReset();
     refetchMock.mockReset();
+    refetchPositionsMock.mockReset();
+    readsMock.mockReset().mockReturnValue({ data: undefined, isError: false });
+    Object.assign(wallet, { address: undefined, isConnected: false });
     vi.useFakeTimers();
   });
 
@@ -171,5 +189,56 @@ describe("PoolsView", () => {
     expect(replaceMock).toHaveBeenLastCalledWith("?q=cel", {
       scroll: false,
     });
+  });
+
+  it("keeps positions on healthy chains and warns about the failed one", () => {
+    Object.assign(wallet, { address: "0xuser", isConnected: true });
+    // What wagmi returns when the Monad reads fail: per-contract results, or
+    // one error for all of them when failures are not allowed.
+    readsMock.mockImplementation(({ allowFailure }) =>
+      allowFailure
+        ? {
+            data: [
+              { status: "success", result: 5n },
+              { status: "failure", error: new Error("RPC down") },
+            ],
+            isError: false,
+          }
+        : { data: undefined, isError: true },
+    );
+    render(<PoolsView />);
+
+    expect(screen.getByTestId("positions").textContent).toBe(
+      "42220:0xcelopool=5",
+    );
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", { name: "My Positions" })
+        .disabled,
+    ).toBe(false);
+    expect(
+      screen.getByText("Some of your positions could not be loaded"),
+    ).toBeTruthy();
+    expect(screen.getByText(/Your balances on Monad are/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(refetchPositionsMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("disables the positions filter when no balance could be read", () => {
+    Object.assign(wallet, { address: "0xuser", isConnected: true });
+    readsMock.mockReturnValue({
+      data: pools.map(() => ({
+        status: "failure",
+        error: new Error("RPC down"),
+      })),
+      isError: false,
+    });
+    render(<PoolsView />);
+
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", { name: "My Positions" })
+        .disabled,
+    ).toBe(true);
+    expect(screen.getByText(/Your balances on Celo and Monad/)).toBeTruthy();
   });
 });
