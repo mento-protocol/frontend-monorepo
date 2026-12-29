@@ -888,6 +888,67 @@ test("accepts a resolution where integrity is not the first key", () => {
   );
 });
 
+// 9b. The same settings in the other layouts that pnpm reads.
+for (const [layout, setting] of [
+  ["braces over several lines", "registries: {\n  default: URL\n}"],
+  ["braces closed with the entry", "namedRegistries: {\n  a: URL }"],
+  ["braces on the next line", "registries:\n  { default: URL }"],
+  ["a space before the colon", "registries:\n  default : URL"],
+  ["JSON-style braces", 'registries: {"default":"URL"}'],
+  ["an entry's URL on its own line", "registries:\n  default:\n    URL"],
+  ["the default registry on its own line", "registry:\n  URL"],
+  ["a block scalar", "registry: >-\n  URL"],
+  ["a comment in between", "registries:\n# note\n  default: URL # note"],
+]) {
+  const runWith = (url) =>
+    run(makeLockfile([{ name: "typescript@5.0.0", integrity: VALID_SHA512 }]), {
+      "pnpm-workspace.yaml": `packages:\n  - shared-config\n${setting.replace("URL", url)}\nnodeLinker: hoisted\n`,
+    });
+
+  test(`fails when a foreign registry is written with ${layout}`, () => {
+    const { exitCode, stderr, stdout } = runWith("https://evil.example/");
+    assert(exitCode !== 0, `Expected non-zero exit, got ${exitCode}`);
+    const out = stderr + stdout;
+    assert(out.includes('"https://evil.example/"'), `expected the URL: ${out}`);
+  });
+
+  // An unknown YAML form is refused whatever it points at
+  if (layout === "a block scalar") continue;
+  test(`passes when npmjs is written with ${layout}`, () => {
+    const { exitCode, stderr } = runWith("https://registry.npmjs.org/");
+    assert(exitCode === 0, `Expected exit 0, got ${exitCode}\n${stderr}`);
+  });
+}
+
+// 9c. A `#` inside quotes is no comment, so what follows it still counts.
+for (const setting of [
+  'registries: { a: "https://registry.npmjs.org/ #", default: https://evil.example/ }',
+  "registries: { a: 'https://registry.npmjs.org/ #', default: https://evil.example/ }",
+  'registries: { a: "https://registry.npmjs.org/\n  #", default: https://evil.example/ }',
+  'registries: { a: "\\" #", default: https://evil.example/ }',
+]) {
+  test(`fails when a quoted # precedes a foreign registry: ${JSON.stringify(setting)}`, () => {
+    const { exitCode, stderr, stdout } = run(
+      makeLockfile([{ name: "typescript@5.0.0", integrity: VALID_SHA512 }]),
+      { "pnpm-workspace.yaml": `packages:\n  - shared-config\n${setting}\n` },
+    );
+    assert(exitCode !== 0, `Expected non-zero exit, got ${exitCode}`);
+    const out = stderr + stdout;
+    assert(out.includes("evil.example"), `expected the URL: ${out}`);
+  });
+}
+
+test("passes when a comment follows a quoted npmjs registry", () => {
+  const { exitCode, stderr } = run(
+    makeLockfile([{ name: "typescript@5.0.0", integrity: VALID_SHA512 }]),
+    {
+      "pnpm-workspace.yaml":
+        'packages:\n  - shared-config\nregistry: "https://registry.npmjs.org/" # it\'s "ours"\n# next\nnodeLinker: hoisted\n',
+    },
+  );
+  assert(exitCode === 0, `Expected exit 0, got ${exitCode}\n${stderr}`);
+});
+
 // 18j. A `registries:` block whose entries are all npmjs is harmless — must
 // pass (we validate entries, not reject the block outright).
 test("passes when a registries: block points only at npmjs", () => {

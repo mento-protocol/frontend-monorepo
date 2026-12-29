@@ -719,133 +719,102 @@ const workspaceFiles = [];
 findPnpmWorkspaces(ROOT, workspaceFiles);
 
 /**
- * Extract the URL values from a YAML flow mapping such as
- * `{ work: https://x, pub: 'https://y' }`. Each `key: value` value is returned
- * (quotes stripped); keys are ignored.
+ * True when a ` #` after this text can only start a comment. Inside an open
+ * quote it is part of a value, and skipping it would hide what follows. Quotes
+ * that are not plainly closed count as open, so the words after them are
+ * checked and refused.
  *
- * @param {string} flow
- * @returns {string[]}
+ * @param {string} text
  */
-function flowMapUrls(flow) {
-  const inner = flow.replace(/^\s*\{/, "").replace(/\}\s*$/, "");
-  /** @type {string[]} */ const urls = [];
-  for (const part of splitTopLevelCommas(inner)) {
-    const match = /^\s*["']?[^"':\s]+["']?\s*:\s*(.+)$/.exec(part);
-    if (match) urls.push(unquote(match[1].trim()));
-  }
-  return urls;
+function isOutsideQuotes(text) {
+  const rest = text.replace(
+    /(?<=^|[\s{,:])(?:"[^"'\\]*"|'[^"'\\]*')(?=$|[\s,}:])/g,
+    "",
+  );
+  return !/["'\\]/.test(rest);
 }
 
 /**
- * Split a YAML flow body on top-level commas only — commas inside single or
- * double quotes are preserved.
+ * Collect the lines that belong to a top-level setting: the rest of its header
+ * line and every line up to the next column-0 key. An open `{` keeps the
+ * setting going, because its closing `}` may stand at column 0.
  *
- * @param {string} str
- * @returns {string[]}
+ * @param {string[]} lines
+ * @param {number} headerIndex
+ * @param {string} headerValue
+ * @returns {Array<{ line: number; text: string }>}
  */
-function splitTopLevelCommas(str) {
-  const parts = [];
-  let current = "";
-  /** @type {string | null} */ let quote = null;
-  for (const ch of str) {
-    if (quote) {
-      if (ch === quote) quote = null;
-      current += ch;
-    } else if (ch === '"' || ch === "'") {
-      quote = ch;
-      current += ch;
-    } else if (ch === ",") {
-      parts.push(current);
-      current = "";
-    } else {
-      current += ch;
-    }
+function readSettingValue(lines, headerIndex, headerValue) {
+  /** @type {Array<{ line: number; text: string }>} */ const value = [];
+  let depth = 0;
+  for (let i = headerIndex; i < lines.length; i++) {
+    const raw = i === headerIndex ? headerValue : lines[i];
+    const before = value.map(({ text }) => text).join("\n");
+    if (/^\s*#/.test(raw) && isOutsideQuotes(before)) continue;
+    if (i > headerIndex && depth <= 0 && /^\S/.test(raw)) break;
+    const text = raw.replace(/\s#.*$/g, (comment, start) =>
+      isOutsideQuotes(`${before}\n${raw.slice(0, start)}`) ? "" : comment,
+    );
+    depth += (text.match(/\{/g) ?? []).length;
+    depth -= (text.match(/\}/g) ?? []).length;
+    value.push({ line: i + 1, text });
   }
-  parts.push(current);
-  return parts;
+  return value;
+}
+
+/**
+ * Return every word of a registry setting that is neither a map key nor the
+ * official registry. This does not follow YAML's layout rules, so no layout can
+ * hide a URL from it. YAML it does not know (anchors, block scalars, escapes)
+ * is returned too and fails the check.
+ *
+ * @param {Array<{ line: number; text: string }>} value
+ * @returns {Array<{ line: number; word: string }>}
+ */
+function unofficialRegistryWords(value) {
+  return value.flatMap(({ line, text }) =>
+    text
+      .replace(/[{},]/g, " ")
+      // `"key":"url"` and `key : url` are valid too
+      .replace(/(["'])\s*:/g, "$1: ")
+      .replace(/\s+:(?=\s|$)/g, ":")
+      .split(/\s+/)
+      .filter((word) => word !== "")
+      .filter((word) => !/^[^/]*(?:\/[^/]+)?:$/.test(word))
+      .map((word) => unquote(word))
+      .filter((word) => !isOfficialNpmRegistry(word))
+      .map((word) => ({ line, word })),
+  );
 }
 
 // Check every pnpm-workspace.yaml for the registry source of truth:
 //   - singular `registry: <url>` (default registry)
-//   - `registries:` and `namedRegistries:` alias→url maps (block OR flow style)
+//   - `registries:` and `namedRegistries:` alias→url maps
+// in any YAML layout: on one line, indented below, or in braces.
 // pnpm resolves `alias:@scope/pkg` specs through namedRegistries, so a non-npmjs
 // URL in any of these is a registry redirect just like a bare `registry=`. We
 // validate each configured URL rather than rejecting the block outright (an
 // all-npmjs map is harmless).
+const REGISTRY_SETTING =
+  /^(['"]?)(registry|registries|namedRegistries)\1\s*:(.*)$/;
 for (const absPath of workspaceFiles) {
   const rel = relative(ROOT, absPath);
-  const ws = readFileSync(absPath, "utf8");
-  const lines = ws.split("\n");
-  /** @type {string | null} */ let registryMapLabel = null;
+  const lines = readFileSync(absPath, "utf8").split(/\r?\n/);
   for (const [i, line] of lines.entries()) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const isTopLevel = /^\S/.test(line);
-    // Any column-0 line ends an open block-style registry map.
-    if (registryMapLabel && isTopLevel) registryMapLabel = null;
+    const setting = REGISTRY_SETTING.exec(line);
+    if (!setting) continue;
 
-    // Singular top-level `registry: <url>`.
-    const singularMatch = /^['"]?registry['"]?\s*:\s*(.+?)\s*$/.exec(line);
-    if (singularMatch && isTopLevel) {
-      const raw = unquote(singularMatch[1].trim());
-      if (!isOfficialNpmRegistry(raw)) {
-        fail(
-          `${rel}:${i + 1} — non-npmjs default registry: "${raw}". ` +
-            "All packages must resolve from https://registry.npmjs.org.",
-        );
-        registryErrors++;
-      }
-    }
-
-    // `registries:` / `namedRegistries:` alias→url map header.
-    const mapHeader =
-      /^['"]?(registries|namedRegistries)['"]?\s*:\s*(.*)$/.exec(trimmed);
-    if (mapHeader && isTopLevel) {
-      const label = mapHeader[1];
-      const inlineValue = mapHeader[2].trim();
-      if (inlineValue.startsWith("{")) {
-        // Flow-style mapping on the same line.
-        for (const url of flowMapUrls(inlineValue)) {
-          if (!isOfficialNpmRegistry(url)) {
-            fail(
-              `${rel}:${i + 1} — ${label} entry points off-npmjs: "${url}". ` +
-                "All packages must resolve from https://registry.npmjs.org.",
-            );
-            registryErrors++;
-          }
-        }
-      } else if (inlineValue === "") {
-        // Block-style mapping — validate the indented child entries below.
-        registryMapLabel = label;
-      } else {
-        // A bare scalar value on the header line (e.g. `registries: <url>`):
-        // validate it directly so an off-npmjs scalar can't slip past the
-        // flow/block branches.
-        const url = unquote(inlineValue);
-        if (!isOfficialNpmRegistry(url)) {
-          fail(
-            `${rel}:${i + 1} — ${label} entry points off-npmjs: "${url}". ` +
-              "All packages must resolve from https://registry.npmjs.org.",
-          );
-          registryErrors++;
-        }
-      }
-      continue;
-    }
-
-    // Block-style child entry: `alias: <url>`.
-    if (registryMapLabel) {
-      const entry = /^\s+["']?[^"':\s]+["']?\s*:\s*(.+?)\s*$/.exec(line);
-      if (entry) {
-        const url = unquote(entry[1].trim());
-        if (!isOfficialNpmRegistry(url)) {
-          fail(
-            `${rel}:${i + 1} — ${registryMapLabel} entry points off-npmjs: "${url}". ` +
-              "All packages must resolve from https://registry.npmjs.org.",
-          );
-          registryErrors++;
-        }
-      }
+    const [, , name, headerValue] = setting;
+    const value = readSettingValue(lines, i, headerValue);
+    for (const { line: lineNumber, word } of unofficialRegistryWords(value)) {
+      fail(
+        `${rel}:${lineNumber} — ` +
+          (name === "registry"
+            ? `non-npmjs default registry: "${word}". `
+            : `${name} entry points off-npmjs: "${word}". `) +
+          "All packages must resolve from https://registry.npmjs.org.",
+      );
+      registryErrors++;
     }
   }
 }

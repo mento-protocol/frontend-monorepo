@@ -531,7 +531,11 @@ function selectorArmCanMatchCatalog(selector, catalogRange) {
     return false;
   }
 
-  const selectorLower = parseVersionTuple(selector);
+  // `<5.0.0` names where the range ends. Reading it as a start would call the
+  // selector out of reach of every catalog version it really covers.
+  const selectorLower = /^\s*</.test(selector)
+    ? null
+    : parseVersionTuple(selector);
   if (
     selectorLower &&
     catalogUpper &&

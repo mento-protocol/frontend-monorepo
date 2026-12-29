@@ -172,6 +172,44 @@ function expectedOptionalTelemetryConsoleError(message, expectedOrigin) {
   );
 }
 
+/** Also true when the site's own address redirected the request elsewhere. */
+function startedAtOrigin(request, expectedOrigin) {
+  for (let hop = request; hop; hop = hop.redirectedFrom?.()) {
+    if (sameOrigin(hop.url(), expectedOrigin)) return true;
+  }
+  return false;
+}
+
+/**
+ * Chromium repeats every failed load as a console error. For another origin,
+ * the request and response handlers below already decide whether it counts:
+ * scripts, styles and fonts do, data requests and images do not. A service that
+ * fails without CORS headers is logged a second time as a CORS error.
+ */
+function repeatsCrossOriginLoadFailure(message, expectedOrigin) {
+  const text = message.text();
+  const cors =
+    /^Access to (?:fetch|XMLHttpRequest) at '([^']+)'(?: \(redirected from '([^']+)'\))? from origin '([^']+)' has been blocked by CORS policy: /.exec(
+      text,
+    );
+  if (cors) {
+    const [, url, redirectedFrom = url, origin] = cors;
+    return (
+      origin === expectedOrigin &&
+      isCrossOrigin(url) &&
+      isCrossOrigin(redirectedFrom)
+    );
+  }
+  return (
+    text.startsWith("Failed to load resource: ") &&
+    isCrossOrigin(message.location?.()?.url)
+  );
+
+  function isCrossOrigin(url) {
+    return URL.canParse(url) && !sameOrigin(url, expectedOrigin);
+  }
+}
+
 export function createMainRuntimeMonitor(page, expectedOrigin) {
   const failures = [];
   const successfulResources = {
@@ -192,6 +230,7 @@ export function createMainRuntimeMonitor(page, expectedOrigin) {
   page.on("console", (message) => {
     if (message.type() !== "error") return;
     if (expectedOptionalTelemetryConsoleError(message, expectedOrigin)) return;
+    if (repeatsCrossOriginLoadFailure(message, expectedOrigin)) return;
     const location = message.location?.();
     const suffix = location?.url ? ` (${concise(location.url)})` : "";
     record(`console error: ${concise(message.text())}${suffix}`);
@@ -205,7 +244,7 @@ export function createMainRuntimeMonitor(page, expectedOrigin) {
   page.on("requestfailed", (request) => {
     const resourceType = request.resourceType();
     if (!CRITICAL_RESOURCE_TYPES.has(resourceType)) return;
-    const requestIsSameOrigin = sameOrigin(request.url(), expectedOrigin);
+    const requestIsSameOrigin = startedAtOrigin(request, expectedOrigin);
     if (
       SAME_ORIGIN_ONLY_RESOURCE_TYPES.has(resourceType) &&
       !requestIsSameOrigin
@@ -229,7 +268,7 @@ export function createMainRuntimeMonitor(page, expectedOrigin) {
     const responseIsSameOrigin = sameOrigin(response.url(), expectedOrigin);
     if (
       SAME_ORIGIN_ONLY_RESOURCE_TYPES.has(resourceType) &&
-      !responseIsSameOrigin
+      !startedAtOrigin(request, expectedOrigin)
     ) {
       return;
     }

@@ -552,6 +552,103 @@ test("monitor ignores only optional traffic and superseded same-origin RSC abort
   assert.throws(() => monitor.assertClean(), /script request failed/);
 });
 
+test("monitor ignores the console error Chromium adds when another origin fails", () => {
+  const origin = "https://reserve.mento.org";
+  const outside = "https://third-party.example/optional-data";
+  const { page } = barePage(origin);
+  const monitor = createMainRuntimeMonitor(page, origin);
+  primeRequiredResources(page, origin);
+  // Recorded from headless Chromium: HTTP error, unknown host, then a failure
+  // without CORS headers, which is logged twice
+  for (const [text, url] of [
+    [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      outside,
+    ],
+    ["Failed to load resource: net::ERR_NAME_NOT_RESOLVED", outside],
+    [
+      `Access to fetch at '${outside}' from origin '${origin}' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.`,
+      `${origin}/`,
+    ],
+    [
+      `Access to fetch at '${outside}' (redirected from 'https://other.example/') from origin '${origin}' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.`,
+      `${origin}/`,
+    ],
+    ["Failed to load resource: net::ERR_FAILED", outside],
+  ]) {
+    page.emit("console", {
+      location: () => ({ url }),
+      text: () => text,
+      type: () => "error",
+    });
+  }
+  assert.doesNotThrow(() => monitor.assertClean());
+});
+
+test("monitor rejects a failure behind a redirect from its own origin", () => {
+  const origin = "https://reserve.mento.org";
+  const own = { url: () => `${origin}/api` };
+  // Recorded from headless Chromium: only the last address is reported
+  const redirected = {
+    failure: () => ({ errorText: "net::ERR_FAILED" }),
+    method: () => "GET",
+    redirectedFrom: () => own,
+    resourceType: () => "fetch",
+    url: () => "https://third-party.example/data",
+  };
+  for (const [event, payload, message] of [
+    ["requestfailed", redirected, /fetch request failed/],
+    [
+      "response",
+      {
+        request: () => redirected,
+        status: () => 503,
+        url: () => redirected.url(),
+      },
+      /fetch response failed/,
+    ],
+  ]) {
+    const { page } = barePage(origin);
+    const monitor = createMainRuntimeMonitor(page, origin);
+    primeRequiredResources(page, origin);
+    page.emit(event, payload);
+    assert.throws(() => monitor.assertClean(), message);
+  }
+});
+
+test("monitor still rejects console errors about its own origin", () => {
+  const origin = "https://reserve.mento.org";
+  for (const [text, url] of [
+    [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      `${origin}/logo.png`,
+    ],
+    ["Failed to load resource: net::ERR_FAILED", undefined],
+    [
+      `Access to fetch at '${origin}/api' from origin '${origin}' has been blocked by CORS policy: x`,
+      `${origin}/`,
+    ],
+    [
+      `Access to fetch at 'https://third-party.example/' (redirected from '${origin}/api') from origin '${origin}' has been blocked by CORS policy: x`,
+      `${origin}/`,
+    ],
+    [
+      "Could not reach https://third-party.example/",
+      "https://cdn.example/a.js",
+    ],
+  ]) {
+    const { page } = barePage(origin);
+    const monitor = createMainRuntimeMonitor(page, origin);
+    primeRequiredResources(page, origin);
+    page.emit("console", {
+      location: () => ({ url }),
+      text: () => text,
+      type: () => "error",
+    });
+    assert.throws(() => monitor.assertClean(), /console error/, text);
+  }
+});
+
 test("monitor narrowly ignores the exact same-origin Sentry tunnel failure", () => {
   const origin = "https://reserve.mento.org";
   const { page } = barePage(origin);
