@@ -30,6 +30,21 @@ const filterTabs: { value: PoolFilterType; label: string }[] = [
 
 const POSITIONS_RETRY_INTERVAL = 10_000;
 
+type BalanceRead =
+  | { status: "success"; result: bigint }
+  | { status: "failure"; error: Error };
+
+/** Both lists answer the same query, so they have the same order. */
+function keepLastBalances(previous: unknown, next: unknown): unknown {
+  const last = previous as BalanceRead[] | undefined;
+  return (next as BalanceRead[]).map((read, index) => {
+    const known = last?.[index];
+    return read.status === "failure" && known?.status === "success"
+      ? known
+      : read;
+  });
+}
+
 function getPositionKey(pool: PoolDisplay): string {
   return `${pool.chainId}:${pool.poolAddr.toLowerCase()}`;
 }
@@ -108,6 +123,8 @@ export function PoolsView() {
     contracts: positionContracts,
     query: {
       enabled: isConnected && !!address && positionContracts.length > 0,
+      // A retry for one chain must not lose what another chain answered before
+      structuralSharing: keepLastBalances,
       // A failed read counts as a result here, so nothing else retries it
       refetchInterval: ({ state }) =>
         state.data?.some((read) => read.status === "failure")

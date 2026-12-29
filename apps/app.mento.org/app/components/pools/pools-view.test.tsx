@@ -17,7 +17,10 @@ const readsMock = vi.fn();
 interface ReadConfig {
   allowFailure: boolean;
   contracts: Array<{ address: string }>;
-  query: { refetchInterval: (query: unknown) => number | false };
+  query: {
+    refetchInterval: (query: unknown) => number | false;
+    structuralSharing: (previous: unknown, next: unknown) => unknown;
+  };
 }
 const pools = [
   { chainId: 42220, poolAddr: "0xCeloPool" },
@@ -254,6 +257,25 @@ describe("PoolsView", () => {
       });
     expect(after("success", "failure")).toBeGreaterThan(0);
     expect(after("success", "success")).toBe(false);
+  });
+
+  it("keeps the last balance of a chain that fails during a retry", () => {
+    render(<PoolsView />);
+    const { structuralSharing } = (
+      readsMock.mock.calls.at(-1)?.[0] as ReadConfig
+    ).query;
+    const known = { status: "success", result: 5n };
+    const failed = { status: "failure", error: new Error("RPC down") };
+    const recovered = { status: "success", result: 7n };
+
+    expect(structuralSharing(undefined, [failed, known])).toEqual([
+      failed,
+      known,
+    ]);
+    expect(structuralSharing([known, failed], [failed, recovered])).toEqual([
+      known,
+      recovered,
+    ]);
   });
 
   it("disables the positions filter when no balance could be read", () => {
