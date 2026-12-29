@@ -23,10 +23,9 @@ function sanitizeHtml(html: string): string {
   });
 }
 
-/** Completes addresses such as `mento.org`; leaves `mailto:` and others alone. */
+/** Completes addresses such as `mento.org`; leaves full ones as reviewed. */
 function toPublicHref(href: string | undefined): string | undefined {
   if (!href) return undefined;
-  if (/^http:\/\//i.test(href)) return href.replace(/^http:/i, "https:");
   return /^[a-z][a-z\d+.-]*:/i.test(href) ? href : `https://${href}`;
 }
 

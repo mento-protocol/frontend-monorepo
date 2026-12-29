@@ -27,7 +27,7 @@ export function htmlToMarkdown(html: string): string {
     escape(text)
       .replace(/<(?=[a-z/!?])/gi, "\\<")
       .replace(/&(?=#?\w+;)/g, "\\&")
-      .replace(/~/g, "\\~")
+      .replace(/\\?~/g, "\\~")
       .replace(/^(\d+)\)(?=\s|$)/, "$1\\)");
 
   // Turndown drops the last line break of a code block. Add one to be dropped,

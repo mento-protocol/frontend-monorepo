@@ -17,7 +17,7 @@ afterEach(cleanup);
 describe("ProposalDescription links", () => {
   it.each([
     ["https://mento.org/a", "https://mento.org/a"],
-    ["http://mento.org", "https://mento.org"],
+    ["http://mento.org", "http://mento.org"],
     ["mento.org", "https://mento.org"],
     ["mailto:gov@mento.org", "mailto:gov@mento.org"],
     ["tel:+4930123", "tel:+4930123"],

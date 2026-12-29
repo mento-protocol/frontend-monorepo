@@ -28,6 +28,7 @@ describe("proposal markdown", () => {
       "<p>&lt;address&gt; <strong>b</strong> o_r</p>",
     ],
     ["a typed entity", "<p>&amp;copy; AT&amp;T</p>"],
+    ["typed tildes", "<p>~~~ a ~b~</p>"],
     ["a typed 1)", "<p>1) one ~5~</p>"],
     ["a phone link", '<p><a href="tel:+49301234">call</a></p>'],
     ["a text message link", '<p><a href="sms:+49301234">text</a></p>'],
