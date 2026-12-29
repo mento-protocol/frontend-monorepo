@@ -35,13 +35,14 @@ describe("validateExecutionCode", () => {
     },
   );
 
-  it("checks each plain number against its own transaction", () => {
-    const typed = `[
-      {"address":"${address}","value":"1000000000000000000","data":"0x"},
-      {"address":"${address}","value":7,"data":"0x"},
-      {"address":"${address}","value":7.0000000000000001,"data":"0x"}
-    ]`;
-    expect(validateExecutionCode(typed)).toContain("Transaction #3");
+  it("is not misled by another value inside the transaction", () => {
+    const typed = `[{"note":{"value":0},"address":"${address}","value":1.0000000000000001,"data":"0x"}]`;
+    expect(validateExecutionCode(typed)).toMatch(/in quotes/);
+  });
+
+  it("refuses a number whose key is written with escapes", () => {
+    const typed = `[{"address":"${address}","\\u0076alue":1.0000000000000001,"data":"0x"}]`;
+    expect(validateExecutionCode(typed)).toMatch(/invalid value/);
   });
 
   it.each(["1.5", "1 CELO", "", null, true, [5], { toString: null }])(

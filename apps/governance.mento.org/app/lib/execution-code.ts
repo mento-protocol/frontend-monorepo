@@ -38,10 +38,15 @@ export function validateExecutionCode(code: string): string | null {
     return "Execution code must contain at least one transaction";
   }
 
+  // Look at the text, not at the parsed value, which may already be rounded
   const typedNumbers = Array.from(
     code.matchAll(TYPED_NUMBERS),
     ([, typed = ""]) => typed,
   );
+  const inexact = typedNumbers.find((typed) => !EXACT_NUMBER.test(typed));
+  if (inexact !== undefined) {
+    return `The value ${inexact} is not a whole number of at most 15 digits. Put a larger one in quotes: "value": "1000000000000000000"`;
+  }
 
   for (const [index, tx] of parsed.entries()) {
     const name = `Transaction #${index + 1}`;
@@ -56,11 +61,12 @@ export function validateExecutionCode(code: string): string | null {
       return `${name} has invalid address format. Must be a valid Ethereum address`;
     }
 
-    if (typeof tx.value === "number") {
-      if (!EXACT_NUMBER.test(typedNumbers.shift() ?? "")) {
-        return `${name} has a value that is not a whole number of at most 15 digits. Put a larger one in quotes: "value": "1000000000000000000"`;
-      }
-    } else if (typeof tx.value !== "string" || !WHOLE_NUMBER.test(tx.value)) {
+    if (
+      typeof tx.value === "number"
+        ? // Also catches a key written with escapes, which the text check misses
+          typedNumbers.length === 0 || !EXACT_NUMBER.test(String(tx.value))
+        : typeof tx.value !== "string" || !WHOLE_NUMBER.test(tx.value)
+    ) {
       return `${name} has an invalid value. Must be a whole number in wei`;
     }
 

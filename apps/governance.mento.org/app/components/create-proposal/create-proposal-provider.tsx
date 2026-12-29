@@ -21,6 +21,7 @@ import {
   useEffect,
   useState,
 } from "react";
+import { validateExecutionCode } from "@/lib/execution-code";
 import { TxDialog } from "../tx-dialog/tx-dialog";
 
 export enum CreateProposalStep {
@@ -128,6 +129,12 @@ export const CreateProposalProvider = ({
   );
 
   const submitProposal = useCallback(() => {
+    // Switching networks loads that network's draft without leaving the review
+    if (validateExecutionCode(newProposal.code)) {
+      setStep(CreateProposalStep.execution);
+      return;
+    }
+
     setTxDialogOpen(true);
     let transactions: TransactionItem[] = [];
     try {

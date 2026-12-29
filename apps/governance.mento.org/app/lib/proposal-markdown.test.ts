@@ -3,7 +3,9 @@ import { htmlToMarkdown, markdownToHtml } from "./proposal-markdown";
 
 /** Drops what the editor ignores: line breaks next to tags, and `<br />`. */
 const asEditorReads = (html: string) =>
-  html.replace(/>\n+|\n+</g, (match) => match.trim()).replace(/\/>/g, ">");
+  html
+    .replace(/>\n+|\n+<(?!\/code)/g, (match) => match.trim())
+    .replace(/\/>/g, ">");
 
 describe("proposal markdown", () => {
   it.each([
@@ -12,6 +14,7 @@ describe("proposal markdown", () => {
     ["a nested list", "<ul><li>one<ul><li>inner</li></ul></li></ul>"],
     ["a quote", "<blockquote><p>quoted</p></blockquote>"],
     ["a code block", "<pre><code>a *b*\n  &lt;c&gt;</code></pre>"],
+    ["a code block's blank last line", "<pre><code>a\n</code></pre>"],
     ["inline code", "<p>call <code>a_b()</code></p>"],
     ["a fourth-level heading", "<h4>Heading</h4>"],
     ["a line break", "<p>one<br>two</p>"],

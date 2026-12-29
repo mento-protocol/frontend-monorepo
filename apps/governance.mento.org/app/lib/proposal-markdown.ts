@@ -20,7 +20,11 @@ export function htmlToMarkdown(html: string): string {
     },
   });
 
-  return turndownService.turndown(html);
+  // Turndown drops the last line break of a code block. Add one to be dropped,
+  // so that a blank last line survives.
+  return turndownService.turndown(
+    html.replace(/<\/code><\/pre>/g, "\n</code></pre>"),
+  );
 }
 
 /** The editor accepts phone links, which react-markdown drops by default. */
