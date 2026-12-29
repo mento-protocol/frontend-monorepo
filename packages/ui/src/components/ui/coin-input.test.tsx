@@ -181,7 +181,15 @@ describe("CoinInput", () => {
   });
 
   it("keeps the amount when part of it is dragged within the field", () => {
-    render(<CoinInput aria-label="Amount" defaultValue="1000.50" />);
+    const onDrag = vi.fn();
+    render(
+      <CoinInput
+        aria-label="Amount"
+        defaultValue="1000.50"
+        onDragStart={onDrag}
+        onDragEnd={onDrag}
+      />,
+    );
     const input = screen.getByLabelText<HTMLInputElement>("Amount");
     const drop = () =>
       fireEvent.drop(input, { dataTransfer: { getData: () => "50" } });
@@ -193,6 +201,7 @@ describe("CoinInput", () => {
     fireEvent.dragEnd(input);
     drop();
     expect(input.value).toBe("50");
+    expect(onDrag).toHaveBeenCalledTimes(2);
   });
 
   it("goes back to an amount that a form wrote into the field", () => {

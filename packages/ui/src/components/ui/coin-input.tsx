@@ -63,6 +63,8 @@ function CoinInput({
   className,
   type = "text",
   onChange,
+  onDragStart,
+  onDragEnd,
   ...props
 }: React.ComponentProps<"input">) {
   // What the field showed before the current edit. An uncontrolled field has no
@@ -270,11 +272,13 @@ function CoinInput({
             replaceAll: true,
           });
       }}
-      onDragStart={() => {
+      onDragStart={(e) => {
         isDraggingOwnText.current = true;
+        onDragStart?.(e);
       }}
-      onDragEnd={() => {
+      onDragEnd={(e) => {
         isDraggingOwnText.current = false;
+        onDragEnd?.(e);
       }}
       onKeyDown={handleKeyDown}
       inputMode="decimal"
