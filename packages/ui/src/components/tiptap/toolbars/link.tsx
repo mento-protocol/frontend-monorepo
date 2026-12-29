@@ -43,19 +43,18 @@ const LinkToolbar = React.forwardRef<HTMLButtonElement, ButtonProps>(
     React.useEffect(() => {
       if (!editor || !open) return;
 
-      let shown: string | undefined;
+      const getHref = (): string => editor.getAttributes("link").href ?? "";
+      let selected = getHref();
+      setLink(selected);
+
       const showSelectedLink = () => {
-        const href: string = editor.getAttributes("link").href ?? "";
-        const previous = shown;
-        shown = href;
+        const previous = selected;
+        selected = getHref();
+        if (selected === previous) return;
         // Keep an address typed before selecting the text it is meant for
-        setLink((current) =>
-          href || previous === undefined || current === previous
-            ? href
-            : current,
-        );
+        const next = selected;
+        setLink((current) => (next || current === previous ? next : current));
       };
-      showSelectedLink();
       editor.on("selectionUpdate", showSelectedLink);
       return () => {
         editor.off("selectionUpdate", showSelectedLink);

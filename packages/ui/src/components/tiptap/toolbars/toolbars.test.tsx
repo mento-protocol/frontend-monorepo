@@ -325,6 +325,12 @@ describe("TipTap toolbars", () => {
     // An address typed first is meant for the text selected next
     fireEvent.change(select(""), { target: { value: "https://b.example" } });
     expect(select("").value).toBe("https://b.example");
+
+    // A replacement typed for a link stays while the same link is selected
+    fireEvent.change(select("https://old.example/"), {
+      target: { value: "https://new.example" },
+    });
+    expect(select("https://old.example/").value).toBe("https://new.example");
   });
 
   it("closes standalone mobile groups after an item click", () => {
