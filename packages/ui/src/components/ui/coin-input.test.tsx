@@ -182,11 +182,14 @@ describe("CoinInput", () => {
   it("lets the browser paste into a number input, which has no caret", () => {
     render(<CoinInput aria-label="Amount" type="number" />);
 
-    const notPrevented = fireEvent.paste(screen.getByLabelText("Amount"), {
-      clipboardData: { getData: () => "42" },
-    });
+    const isLeftToBrowser = (text: string) =>
+      fireEvent.paste(screen.getByLabelText("Amount"), {
+        clipboardData: { getData: () => text },
+      });
 
-    expect(notPrevented).toBe(true);
+    expect(isLeftToBrowser("42")).toBe(true);
+    expect(isLeftToBrowser("1.234")).toBe(false);
+    expect(toastError).toHaveBeenCalledOnce();
   });
 
   it("does not take a typed decimal point for a pasted separator", () => {
