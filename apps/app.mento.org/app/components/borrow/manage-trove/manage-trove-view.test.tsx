@@ -73,10 +73,16 @@ vi.mock("@mento-protocol/ui", () => ({
   TabsTrigger: ({
     children,
     value,
+    ref,
   }: {
     children: React.ReactNode;
     value: string;
-  }) => <button data-tab-trigger={value}>{children}</button>,
+    ref?: React.Ref<HTMLButtonElement>;
+  }) => (
+    <button ref={ref} data-tab-trigger={value}>
+      {children}
+    </button>
+  ),
   Skeleton: () => <div data-testid="skeleton" />,
   TokenIcon: () => <div data-testid="token-icon" />,
 }));
@@ -407,6 +413,7 @@ describe("ManageTroveView — owner-only management", () => {
     fireEvent.click(screen.getByTestId("adjust-form"));
 
     expect(tabs.dataset.value).toBe("close");
+    expect(document.activeElement?.textContent).toBe("Close Trove");
   });
 
   it("(f) renders the management tabs for a zombie trove owned by the connected wallet", () => {
