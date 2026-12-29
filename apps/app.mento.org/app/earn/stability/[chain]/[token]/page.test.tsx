@@ -15,7 +15,7 @@ vi.mock("next/headers", () => ({
 vi.mock("@mento-protocol/mento-sdk", () => ({
   borrowRegistries: { 42220: { GBPm: "0x1" }, 11142220: { GBPm: "0x2" } },
 }));
-vi.mock("@repo/web3", () => ({
+vi.mock("@repo/web3/borrow-server", () => ({
   DEBT_TOKEN_CONFIGS: {},
   getDebtTokenConfig: (symbol: string) => ({ symbol }),
 }));

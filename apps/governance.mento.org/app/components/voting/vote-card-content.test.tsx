@@ -212,6 +212,36 @@ describe("VoteCardContent", () => {
     expect(screen.queryByText(/quorum was met/)).toBeNull();
   });
 
+  it("does not claim a quorum that could not be read", () => {
+    renderCard({
+      currentState: "defeated",
+      proposalState: ProposalState.Defeated,
+      isVotingOpen: false,
+      hasQuorum: undefined,
+      quorumNeededFormatted: undefined,
+      forVotes: 10n,
+      againstVotes: 5n,
+    });
+    expect(screen.getByText("Quorum unknown")).toBeTruthy();
+    expect(screen.getByTestId("quorumReachedLabel").textContent).toBe("");
+    // More power for than against leaves the quorum as the only reason
+    expect(screen.getByText("Quorum Not Met")).toBeTruthy();
+    expect(screen.getByText(/did not reach the required quorum/)).toBeTruthy();
+  });
+
+  it("blames the NO votes when abstainers were not the majority", () => {
+    renderCard({
+      currentState: "defeated",
+      proposalState: ProposalState.Defeated,
+      hasQuorum: true,
+      forVotes: 29n,
+      againstVotes: 34n,
+      abstainVotes: 37n,
+    });
+    expect(screen.getByText("Proposal Defeated")).toBeTruthy();
+    expect(screen.getByText(/did not receive enough YES votes/)).toBeTruthy();
+  });
+
   it("renders canceled transaction variants", () => {
     const proposal = {
       proposalCanceled: [

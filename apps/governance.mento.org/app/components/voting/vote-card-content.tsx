@@ -29,12 +29,13 @@ interface VoteCardContentProps {
   address: string | undefined;
   isConnected: boolean;
   isVotingOpen: boolean;
-  hasQuorum: boolean;
+  /** Undefined while the quorum is unknown */
+  hasQuorum: boolean | undefined;
   /** Voting power, not the number of voters */
   forVotes: bigint;
   againstVotes: bigint;
   abstainVotes: bigint;
-  quorumNeededFormatted: string;
+  quorumNeededFormatted: string | undefined;
   formattedVeMentoBalance: string;
   formattedTotalVotingPower: string;
   voteData: ComponentProps<typeof ProgressBar>["data"];
@@ -138,9 +139,10 @@ export const VoteCardContent = ({
   const isRejected = proposalState === ProposalState.Defeated;
   const isCanceled = proposalState === ProposalState.Canceled;
   // A proposal that more power supported than opposed can only fail on quorum
-  const isQuorumMissed = !hasQuorum || forVotes > againstVotes;
+  const isQuorumMissed =
+    hasQuorum === false || (isRejected && forVotes > againstVotes);
   const isAbstained =
-    !isQuorumMissed && abstainVotes > forVotes && abstainVotes > againstVotes;
+    hasQuorum === true && abstainVotes > forVotes + againstVotes;
 
   const title = useMemo(() => {
     switch (currentState) {
@@ -242,8 +244,10 @@ export const VoteCardContent = ({
         if (isQuorumMissed) {
           return (
             <>
-              The proposal did not reach the required quorum of{" "}
-              {quorumNeededFormatted} YES votes.
+              The proposal did not reach the required quorum
+              {quorumNeededFormatted &&
+                ` of ${quorumNeededFormatted} YES votes`}
+              .
               <br />
               It will not move forward.
             </>
@@ -335,7 +339,9 @@ export const VoteCardContent = ({
   const quorumLabel = useMemo(() => {
     let label: string;
 
-    if (isVotingOpen) label = hasQuorum ? "Quorum met" : "Quorum not yet met";
+    if (hasQuorum === undefined) label = "Quorum unknown";
+    else if (isVotingOpen)
+      label = hasQuorum ? "Quorum met" : "Quorum not yet met";
     else label = hasQuorum ? "Quorum met" : "Quorum not met";
 
     return label;
@@ -398,7 +404,8 @@ export const VoteCardContent = ({
                 className="text-sm text-muted-foreground"
                 data-testid="quorumReachedLabel"
               >
-                Min. {quorumNeededFormatted} veMENTO
+                {quorumNeededFormatted &&
+                  `Min. ${quorumNeededFormatted} veMENTO`}
               </span>
             </div>
           </div>

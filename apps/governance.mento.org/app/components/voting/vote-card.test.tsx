@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   castVoteVariables: { args: [1n, 2] },
   executeProposal: vi.fn(),
   queueProposal: vi.fn(),
-  quorumNeeded: 0n,
+  quorumNeeded: 0n as bigint | undefined,
   cancelProposal: vi.fn(),
   cancelProposalAsProposer: vi.fn(),
   refetchVoteReceipt: vi.fn(),
@@ -186,6 +186,15 @@ describe("VoteCard", () => {
       // 600 votes were cast, but the governor counts only the 30 for
       hasQuorum: false,
     });
+  });
+
+  it("passes an unread quorum on as unknown, not as zero", () => {
+    mocks.quorumNeeded = undefined;
+    render(<VoteCard proposal={proposal} votingDeadline={undefined} />);
+
+    const props = mocks.voteCardContent.mock.calls.at(-1)?.[0];
+    expect(props?.hasQuorum).toBeUndefined();
+    expect(props?.quorumNeededFormatted).toBeUndefined();
   });
 
   it("cancels the queued operation of a proposal that sends CELO", () => {

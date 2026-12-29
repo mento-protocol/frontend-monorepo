@@ -241,9 +241,8 @@ export const VoteCard = ({
   }, [ownVe, receivedVe]);
 
   const quorumNeededFormatted = useMemo(() => {
-    return NumbersService.parseNumericValue(
-      formatUnits(quorumNeeded || BigInt(0), 18),
-    );
+    if (quorumNeeded === undefined) return undefined;
+    return NumbersService.parseNumericValue(formatUnits(quorumNeeded, 18));
   }, [quorumNeeded]);
 
   // Voting power on each side
@@ -405,7 +404,9 @@ export const VoteCard = ({
     proposalState === ProposalState.Active && !isDeadlinePassed;
   // The deployed governor counts only YES votes towards the quorum
   // (GovernorCompatibilityBravo, COUNTING_MODE "support=bravo&quorum=bravo").
-  const hasQuorum = forVotes >= (quorumNeeded || BigInt(0));
+  // Undefined until the quorum has been read.
+  const hasQuorum =
+    quorumNeeded === undefined ? undefined : forVotes >= quorumNeeded;
   const activeTransactionError = getActiveGovernanceTransactionError([
     { kind: "execute", error: executeError },
     { kind: "queue", error: queueError },
