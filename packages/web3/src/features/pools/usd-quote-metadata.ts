@@ -222,6 +222,18 @@ async function getEurToUsdPrice(
   return context.eurToUsdPricePromise;
 }
 
+/** Whether a dollar price can exist for the pair, even if it is missing now */
+export function hasUsdPrice(
+  token0Address: string,
+  token1Address: string,
+  chainId: ChainId,
+): boolean {
+  return (
+    getUsdQuoteSide(token0Address, token1Address, chainId) !== "none" ||
+    isSupportedEurPool(token0Address, token1Address, chainId)
+  );
+}
+
 export function createPoolUsdPricingContext(
   sdk: PoolUsdPricingSdk,
   chainId: ChainId,

@@ -10,7 +10,8 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 interface OpportunityMock {
-  apy: React.ReactNode;
+  apy: number | null;
+  apyLabel: string;
   chainId: number;
   earnMechanics?: Array<{ label: string; value?: string }>;
   href: string;
@@ -29,6 +30,8 @@ const mocks = vi.hoisted(() => ({
   missingToken: false,
   pools: [] as Array<Record<string, unknown>>,
   rewards: new Map<string, { apr: number }>(),
+  pendingRewardChains: [] as number[],
+  failedRewardChains: [] as number[],
   stability: new Map<
     string,
     {
@@ -87,7 +90,7 @@ vi.mock("./opportunity-card", () => ({
       data-chain={opp.chainId}
     >
       <span>{opp.name}</span>
-      <span>{opp.apy}</span>
+      <span data-testid="rate">{`${opp.apyLabel}: ${opp.apy}`}</span>
       <span>{opp.href}</span>
       {opp.stats?.map((stat: { label: string; value: string }) => (
         <span key={stat.label}>{stat.value}</span>
@@ -116,7 +119,11 @@ vi.mock("@repo/web3", () => ({
     `${chainId}:${address}`,
   useAccount: () => ({}),
   useAllPoolsList: () => ({ data: mocks.pools }),
-  usePoolRewards: () => ({ rewards: mocks.rewards }),
+  usePoolRewards: () => ({
+    rewards: mocks.rewards,
+    pendingChainIds: mocks.pendingRewardChains,
+    failedChainIds: mocks.failedRewardChains,
+  }),
   useVisibleChains: (feature: string) =>
     feature === "pools" ? mocks.visiblePools : mocks.visibleStability,
   useStabilityPool: (symbol: string, chainId: number) => ({
@@ -141,6 +148,8 @@ beforeEach(() => {
   mocks.missingToken = false;
   mocks.pools = [];
   mocks.rewards = new Map();
+  mocks.pendingRewardChains = [];
+  mocks.failedRewardChains = [];
   mocks.stability = new Map();
   mocks.visiblePools = [42220];
   mocks.visibleStability = [42220];
@@ -219,6 +228,52 @@ describe("EarnHub", () => {
     expect(screen.getByText("$2.50M")).toBeTruthy();
     expect(screen.getByText("$2.5K")).toBeTruthy();
     expect(screen.getByText("+2.5%")).toBeTruthy();
+  });
+
+  it("keeps the per-swap fee out of the yearly rate and of the order", async () => {
+    mocks.deployments = [
+      { chainId: 42220, token: { symbol: "GBPm", collateralSymbol: "CELO" } },
+    ];
+    mocks.stability.set("42220:GBPm", { apy: 0.026 });
+    mocks.pools = [
+      fpmmPool({ poolAddr: "0xfeesonly", fees: { lp: 5 } }),
+      fpmmPool({ poolAddr: "0xrewards", fees: { lp: 0.2 } }),
+    ];
+    mocks.rewards.set("42220:0xrewards", { apr: 2.5 });
+    render(<EarnHub />);
+
+    await waitFor(() =>
+      expect(
+        screen.getAllByTestId("rate").map((element) => element.textContent),
+      ).toEqual(["Pool APY: 2.6", "Rewards APR: 2.5", "Swap fees only: null"]),
+    );
+    expect(screen.getByText("0.20% per swap")).toBeTruthy();
+  });
+
+  it("does not show an unknown stability pool rate as zero", async () => {
+    mocks.deployments = [
+      { chainId: 42220, token: { symbol: "GBPm", collateralSymbol: "CELO" } },
+    ];
+    render(<EarnHub />);
+    expect(await screen.findByText("Pool APY: null")).toBeTruthy();
+  });
+
+  it("does not call a pool fees-only while its rewards are unknown", () => {
+    mocks.pools = [
+      fpmmPool({ poolAddr: "0xa", chainId: 143 }),
+      fpmmPool({ poolAddr: "0xb", chainId: 137 }),
+      fpmmPool({ poolAddr: "0xc" }),
+    ];
+    mocks.pendingRewardChains = [143];
+    mocks.failedRewardChains = [137];
+    render(<EarnHub />);
+    expect(
+      screen.getAllByTestId("rate").map((element) => element.textContent),
+    ).toEqual([
+      "Loading rewards: null",
+      "Rewards unavailable: null",
+      "Swap fees only: null",
+    ]);
   });
 
   it("filters by opportunity type and chain", async () => {

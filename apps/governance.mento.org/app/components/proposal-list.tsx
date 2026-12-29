@@ -82,7 +82,7 @@ const usePagination = ({
 
 export const ProposalList = () => {
   const { proposals, isLoading, error, refetchProposals } = useProposals();
-  const { veMentoBalance, isBalanceLoading } = useTokens();
+  const { veMentoBalance, isBalanceLoading, isBalanceError } = useTokens();
   const { proposalThreshold, isLoadingProposalThreshold } =
     useProposalThreshold();
 
@@ -91,10 +91,13 @@ export const ProposalList = () => {
 
   const canCreateProposal = useMemo(() => {
     if (isBalanceLoading || isLoadingProposalThreshold) return false;
+    // Unknown is not zero. The create page explains it and offers a retry.
+    if (isBalanceError) return true;
 
     return veMentoBalance.value >= proposalThreshold;
   }, [
     isBalanceLoading,
+    isBalanceError,
     isLoadingProposalThreshold,
     veMentoBalance.value,
     proposalThreshold,

@@ -91,7 +91,7 @@ function buildStabilityOpportunity({
   const hasRewards =
     (position?.debtTokenGain ?? 0n) > 0n ||
     (position?.collateralGain ?? 0n) > 0n;
-  const apyValue = apy != null ? apy * 100 : 0;
+  const apyValue = apy != null ? apy * 100 : null;
   const avgRate = avgInterestRate != null ? avgInterestRate * 100 : 0;
   const totalDep = formatCompactToken(totalDeposits ?? null, debtToken.symbol);
 
@@ -231,7 +231,11 @@ export function EarnHub() {
 
   // LP Pool data — fetches across all chains
   const { data: pools = [] } = useAllPoolsList();
-  const { rewards } = usePoolRewards();
+  const {
+    rewards,
+    pendingChainIds: pendingRewardChainIds,
+    failedChainIds: failedRewardChainIds,
+  } = usePoolRewards();
   const visibleEarnChains = useMemo(() => {
     const chainIds = new Set<ChainId>([
       ...visiblePoolChains,
@@ -282,22 +286,22 @@ export function EarnHub() {
       const reward = rewards.get(rewardKey);
       const hasReward = !!reward;
 
+      // Charged on each swap. What it earns in a year depends on trading volume,
+      // which is not known here, so it must not be added to a yearly rate.
       const lpFeePercent = pool.fees.lp;
-      const rewardApr = reward?.apr ?? 0;
-      const totalApr = lpFeePercent + rewardApr;
 
       const mechanics: LpOpportunity["earnMechanics"] = [
         {
           label: "Swap fees",
           color: "indigo",
-          value: `${lpFeePercent.toFixed(2)}%`,
+          value: `${lpFeePercent.toFixed(2)}% per swap`,
         },
       ];
-      if (hasReward) {
+      if (reward) {
         mechanics.push({
           label: "Merkl rewards",
           color: "green",
-          value: `+${rewardApr.toFixed(1)}%`,
+          value: `+${reward.apr.toFixed(1)}%`,
         });
       }
 
@@ -319,8 +323,15 @@ export function EarnHub() {
           address: displayToken1.address,
           symbol: displayToken1.symbol,
         },
-        apy: totalApr,
-        apyLabel: "Total APR",
+        apy: reward?.apr ?? null,
+        // No reward found is not the same as no reward
+        apyLabel: reward
+          ? "Rewards APR"
+          : pendingRewardChainIds.includes(pool.chainId)
+            ? "Loading rewards"
+            : failedRewardChainIds.includes(pool.chainId)
+              ? "Rewards unavailable"
+              : "Swap fees only",
         hasRewards: hasReward,
         earnMechanics: mechanics,
         stats: [
@@ -332,7 +343,7 @@ export function EarnHub() {
         href: withOpportunitySource(`/pools/${slug}/${pool.poolAddr}`, "earn"),
       };
     });
-  }, [pools, rewards]);
+  }, [pools, rewards, pendingRewardChainIds, failedRewardChainIds]);
 
   // Combine and filter/sort
   const allOpportunities: Opportunity[] = useMemo(() => {
@@ -350,8 +361,8 @@ export function EarnHub() {
       result = result.filter((o) => o.chainId === selectedChainFilter);
     }
 
-    // Always sort by highest APY
-    result = [...result].sort((a, b) => b.apy - a.apy);
+    // Highest yearly rate first, then those without one
+    result = [...result].sort((a, b) => (b.apy ?? -1) - (a.apy ?? -1));
 
     return result;
   }, [allOpportunities, filter, selectedChainFilter]);
@@ -366,7 +377,7 @@ export function EarnHub() {
     {
       icon: <Clock className="h-5 w-5" />,
       title: "Compare options",
-      desc: "Each card shows APY and how you earn. Compare Stability Pool vs LP pools side by side.",
+      desc: "Each card shows how you earn, and a yearly rate where one is known. Compare Stability Pool vs LP pools side by side.",
     },
     {
       icon: <Plus className="h-5 w-5" />,

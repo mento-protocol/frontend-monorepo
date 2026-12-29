@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Card,
@@ -168,6 +168,8 @@ export function ManageTroveView({
   const chainId = useChainId();
   const { address: account } = useAccount();
   const [copied, setCopied] = useState(false);
+  const [activeTab, setActiveTab] = useState("adjust");
+  const closeTabRef = useRef<HTMLButtonElement>(null);
   const supportedDebtTokens = getSupportedDebtTokens(chainId);
   const resolvedDebtToken = tokenSymbol
     ? supportedDebtTokens.find((token) => token.symbol === tokenSymbol)
@@ -452,7 +454,7 @@ export function ManageTroveView({
       ) : (
         <Card className="!gap-0 !py-0">
           <CardContent className="!p-0">
-            <Tabs defaultValue="adjust">
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
               <TabsList className="p-0 w-full justify-start rounded-none border-b border-border bg-transparent">
                 <TabsTrigger
                   value="adjust"
@@ -467,6 +469,7 @@ export function ManageTroveView({
                   Interest Rate
                 </TabsTrigger>
                 <TabsTrigger
+                  ref={closeTabRef}
                   value="close"
                   className="px-0 py-4 flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none"
                 >
@@ -481,6 +484,11 @@ export function ManageTroveView({
                       troveData={troveData}
                       debtToken={debtToken}
                       collateralSymbol={collateralSymbol}
+                      onClosePosition={() => {
+                        setActiveTab("close");
+                        // The button that was clicked is about to disappear
+                        closeTabRef.current?.focus();
+                      }}
                     />
                   )}
                 </TabsContent>

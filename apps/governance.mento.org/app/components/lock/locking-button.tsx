@@ -1,3 +1,4 @@
+import { LOCKING_BALANCE_UNKNOWN_ERROR } from "./lock-form-fields";
 import {
   useApprove,
   useLockInfo,
@@ -154,6 +155,8 @@ export const LockingButton = ({
 
   const isBalanceInsufficient =
     formErrors[LOCKING_AMOUNT_FORM_KEY]?.type === "max";
+  const isBalanceUnknown =
+    formErrors[LOCKING_AMOUNT_FORM_KEY]?.type === LOCKING_BALANCE_UNKNOWN_ERROR;
   const isBelowMinimum = formErrors[LOCKING_AMOUNT_FORM_KEY]?.type === "min";
 
   const newSlope = useMemo(() => {
@@ -343,6 +346,7 @@ export const LockingButton = ({
       amount,
       canRelockTarget,
       isExtendingDuration,
+      isBalanceUnknown,
       isBalanceInsufficient,
       lock: targetLock,
       needsApprovalForRelock,
@@ -355,6 +359,7 @@ export const LockingButton = ({
     amount,
     canRelockTarget,
     isExtendingDuration,
+    isBalanceUnknown,
     isBalanceInsufficient,
     targetLock,
     needsApprovalForRelock,
@@ -395,6 +400,10 @@ export const LockingButton = ({
         );
       }
       return <>Enter amount</>;
+    }
+
+    if (isBalanceUnknown) {
+      return <>Balance not loaded</>;
     }
 
     if (isBalanceInsufficient) {
@@ -442,6 +451,7 @@ export const LockingButton = ({
   }, [
     address,
     amount,
+    isBalanceUnknown,
     isBalanceInsufficient,
     CreateLockApprovalStatus,
     canRelockTarget,
@@ -467,6 +477,7 @@ export const LockingButton = ({
     if (
       !address ||
       !isValidForm ||
+      isBalanceUnknown ||
       isBalanceInsufficient ||
       isBelowMinimum ||
       !isTotalAmountValid
@@ -491,6 +502,7 @@ export const LockingButton = ({
     address,
     amount,
     isValidForm,
+    isBalanceUnknown,
     isBalanceInsufficient,
     canRelockTarget,
     parsedAmount,
@@ -635,6 +647,7 @@ function getButtonLocator({
   amount,
   canRelockTarget,
   isExtendingDuration,
+  isBalanceUnknown,
   isBalanceInsufficient,
   lock,
   needsApprovalForRelock,
@@ -646,6 +659,7 @@ function getButtonLocator({
   amount: string;
   canRelockTarget: boolean;
   isExtendingDuration: boolean;
+  isBalanceUnknown: boolean;
   isBalanceInsufficient: boolean;
   lock: LockWithExpiration | undefined;
   needsApprovalForRelock: boolean;
@@ -684,6 +698,10 @@ function getButtonLocator({
       return "changeDelegateButton";
     }
     return "enterAmountButton";
+  }
+
+  if (isBalanceUnknown) {
+    return "balanceUnknownButton";
   }
 
   // Amount exceeds balance
