@@ -888,6 +888,37 @@ test("accepts a resolution where integrity is not the first key", () => {
   );
 });
 
+// 9b. The same settings in the other layouts that pnpm reads.
+for (const [layout, setting] of [
+  ["braces over several lines", "registries: {\n  default: URL\n}"],
+  ["braces closed with the entry", "namedRegistries: {\n  a: URL }"],
+  ["braces on the next line", "registries:\n  { default: URL }"],
+  ["JSON-style braces", 'registries: {"default":"URL"}'],
+  ["an entry's URL on its own line", "registries:\n  default:\n    URL"],
+  ["the default registry on its own line", "registry:\n  URL"],
+  ["a block scalar", "registry: >-\n  URL"],
+  ["a comment in between", "registries:\n# note\n  default: URL # note"],
+]) {
+  const runWith = (url) =>
+    run(makeLockfile([{ name: "typescript@5.0.0", integrity: VALID_SHA512 }]), {
+      "pnpm-workspace.yaml": `packages:\n  - shared-config\n${setting.replace("URL", url)}\nnodeLinker: hoisted\n`,
+    });
+
+  test(`fails when a foreign registry is written with ${layout}`, () => {
+    const { exitCode, stderr, stdout } = runWith("https://evil.example/");
+    assert(exitCode !== 0, `Expected non-zero exit, got ${exitCode}`);
+    const out = stderr + stdout;
+    assert(out.includes('"https://evil.example/"'), `expected the URL: ${out}`);
+  });
+
+  // An unknown YAML form is refused whatever it points at
+  if (layout === "a block scalar") continue;
+  test(`passes when npmjs is written with ${layout}`, () => {
+    const { exitCode, stderr } = runWith("https://registry.npmjs.org/");
+    assert(exitCode === 0, `Expected exit 0, got ${exitCode}\n${stderr}`);
+  });
+}
+
 // 18j. A `registries:` block whose entries are all npmjs is harmless — must
 // pass (we validate entries, not reject the block outright).
 test("passes when a registries: block points only at npmjs", () => {
