@@ -159,13 +159,17 @@ function CoinInput({
   // Read the pasted text before it joins the text in the field. Afterwards a
   // decimal point that was typed looks the same as a pasted separator.
   const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const input = e.currentTarget;
+    // A number input reports no caret, so the text cannot be put in its place.
+    // The browser pastes there itself and accepts plain numbers only.
+    if (input.readOnly || input.selectionStart === null) return;
     const text = e.clipboardData?.getData("text");
     if (!text) return;
 
     e.preventDefault();
     rememberValue(e);
     const pasted = parsePastedAmount(text);
-    if (pasted.status === "ok") typeText(e.currentTarget, pasted.value);
+    if (pasted.status === "ok") typeText(input, pasted.value);
     else refuseAmount(text, pasted);
   };
 

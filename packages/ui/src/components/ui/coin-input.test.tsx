@@ -166,6 +166,29 @@ describe("CoinInput", () => {
     );
   });
 
+  it("leaves a read-only field alone", () => {
+    const onChange = vi.fn();
+    render(
+      <CoinInput aria-label="Amount" value="7" onChange={onChange} readOnly />,
+    );
+    const input = screen.getByLabelText<HTMLInputElement>("Amount");
+
+    paste(input, "42");
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input.value).toBe("7");
+  });
+
+  it("lets the browser paste into a number input, which has no caret", () => {
+    render(<CoinInput aria-label="Amount" type="number" />);
+
+    const notPrevented = fireEvent.paste(screen.getByLabelText("Amount"), {
+      clipboardData: { getData: () => "42" },
+    });
+
+    expect(notPrevented).toBe(true);
+  });
+
   it("does not take a typed decimal point for a pasted separator", () => {
     vi.useFakeTimers();
     const onChange = vi.fn();
