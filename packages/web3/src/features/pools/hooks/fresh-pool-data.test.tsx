@@ -22,29 +22,50 @@ vi.mock("@/config/tokens", () => ({
     decimals: 18,
   }),
 }));
-vi.mock("wagmi", () => ({ useChainId: () => 42220 }));
+vi.mock("wagmi", () => ({
+  useAccount: () => ({ address: "0xuser" }),
+  useChainId: () => 42220,
+}));
 
 import { fetchPoolsList } from "./use-pools-list";
 import { useUserPosition } from "./use-user-position";
 
 const ONE = 10n ** 18n;
 const POOL = "0x0000000000000000000000000000000000000001";
+const USDM = "0x765DE816845861e75A25fCA122bb6898B8B1282a";
+const EURM = "0xD8763CBa276a3738E6DE85b4b3bF5FDed6D6cA73";
+const AXL_EUROC = "0x061cc5a2C863E0C1Cb404006D559dB18A34C762d";
 const discoveredPool = {
   poolAddr: POOL,
   poolType: PoolType.FPMM,
   factoryAddr: "0x0000000000000000000000000000000000000009",
   token0: "0x0000000000000000000000000000000000000002",
-  token1: "0x0000000000000000000000000000000000000003",
+  token1: USDM,
+};
+const eurPool = {
+  ...discoveredPool,
+  token0: EURM,
+  token1: AXL_EUROC,
+};
+/** Gives the dollar price of the EUR pool */
+const referencePool = {
+  ...discoveredPool,
+  poolAddr: "0x0000000000000000000000000000000000000005",
+  token0: EURM,
 };
 
-type PoolState = { reserve: bigint; totalSupply: bigint };
+type PoolState = { reserve: bigint; totalSupply: bigint; balance: bigint };
 /** Every past state of the pool contract, by block number. */
 let blocks: PoolState[];
+/** Set when the node that answers is behind. */
+let nodeBlock: number | undefined;
+let discovered: Array<typeof discoveredPool>;
 /** The pool contract now, whose state the tests change between two reads. */
 const chain = {
   reserve: 0n,
   totalSupply: 0n,
-  failing: undefined as "all" | "oracle" | undefined,
+  balance: 0n,
+  failing: undefined as "all" | "oracle" | "reference" | undefined,
 };
 
 function read(functionName: string, state: PoolState = chain): unknown {
@@ -53,6 +74,8 @@ function read(functionName: string, state: PoolState = chain): unknown {
       return [state.reserve, state.reserve, 0n];
     case "totalSupply":
       return state.totalSupply;
+    case "balanceOf":
+      return state.balance;
     case "decimals0":
     case "decimals1":
       return ONE;
@@ -68,7 +91,10 @@ function read(functionName: string, state: PoolState = chain): unknown {
 beforeEach(() => {
   chain.reserve = 100n * ONE;
   chain.totalSupply = 100n * ONE;
+  chain.balance = 10n * ONE;
   chain.failing = undefined;
+  nodeBlock = undefined;
+  discovered = [discoveredPool];
 
   let cachedBlock: number | undefined;
   blocks = [{ ...chain }];
@@ -76,7 +102,7 @@ beforeEach(() => {
     // Like viem, answers from its cache unless told not to
     getBlockNumber: async ({ cacheTime }: { cacheTime?: number } = {}) => {
       if (cacheTime === 0 || cachedBlock === undefined) {
-        cachedBlock = blocks.length;
+        cachedBlock = nodeBlock ?? blocks.length;
       }
       return BigInt(cachedBlock);
     },
@@ -90,11 +116,14 @@ beforeEach(() => {
     multicall: async ({
       contracts,
     }: {
-      contracts: Array<{ functionName: string }>;
+      contracts: Array<{ address: string; functionName: string }>;
     }) =>
-      contracts.map(({ functionName }) =>
+      contracts.map(({ address, functionName }) =>
         chain.failing === "all" ||
-        (chain.failing === "oracle" && functionName === "getRebalancingState")
+        (functionName === "getRebalancingState" &&
+          (chain.failing === "oracle" ||
+            (chain.failing === "reference" &&
+              address === referencePool.poolAddr)))
           ? { status: "failure", error: new Error("RPC down") }
           : { status: "success", result: read(functionName) },
       ),
@@ -104,10 +133,10 @@ beforeEach(() => {
   // The app's shared instance: the real service, one for the whole tab
   const pools = new PoolService(publicClient as never, 42220);
 
-  pools.getPools = async () => [discoveredPool];
+  pools.getPools = async () => discovered;
   mocks.getMentoSdk.mockResolvedValue({
     pools,
-    routes: { findRoute: vi.fn() },
+    routes: { findRoute: async () => ({ path: [referencePool] }) },
     liquidity: {
       getLPTokenBalance: async () => ({ totalSupply: chain.totalSupply }),
     },
@@ -150,8 +179,9 @@ describe("pool data after the chain has moved on", () => {
     // The user adds 400 of each token: 410 of the pool's 500 are theirs now
     chain.reserve = 500n * ONE;
     chain.totalSupply = 500n * ONE;
+    chain.balance = 410n * ONE;
     blocks.push({ ...chain });
-    rerender({ lpBalance: 410n * ONE });
+    rerender({ lpBalance: chain.balance });
 
     await waitFor(() => expect(result.current.data?.token0.amount).toBe(410));
     expect(result.current.data?.poolSharePercent).toBe(82);
@@ -176,5 +206,51 @@ describe("pool data after the chain has moved on", () => {
     await waitFor(() =>
       expect(result.current.data?.isPricePending).toBe(false),
     );
+  });
+
+  it("does not mix a new balance with an older block", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const [pool] = await fetchPoolsList(42220, queryClient);
+    const { result, rerender } = renderPosition(pool, queryClient);
+    await waitFor(() => expect(result.current.data?.token0.amount).toBe(10));
+
+    // The user's share doubles, but the next node has not seen it
+    nodeBlock = blocks.length;
+    Object.assign(chain, {
+      reserve: 110n * ONE,
+      totalSupply: 110n * ONE,
+      balance: 20n * ONE,
+    });
+    blocks.push({ ...chain });
+    rerender({ lpBalance: chain.balance });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.data).toBeUndefined();
+
+    // Asked again without anyone's help
+    nodeBlock = undefined;
+    await vi.advanceTimersByTimeAsync(10_000);
+    await waitFor(() => expect(result.current.data?.token0.amount).toBe(20));
+    expect(result.current.data?.poolSharePercent).toBe(18.18);
+    vi.useRealTimers();
+  });
+
+  it("asks again when only the EUR reference price is missing", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    discovered = [eurPool, referencePool];
+    const queryClient = new QueryClient();
+    const pools = await fetchPoolsList(42220, queryClient);
+    const pool = pools.find(({ poolAddr }) => poolAddr === POOL);
+    chain.failing = "reference";
+    const { result } = renderPosition(pool, queryClient);
+    await waitFor(() => expect(result.current.data?.token0.amount).toBe(10));
+    expect(result.current.data?.totalUsdValue).toBeNull();
+
+    chain.failing = undefined;
+    await vi.advanceTimersByTimeAsync(10_000);
+    await waitFor(() => expect(result.current.data?.totalUsdValue).toBe(20));
+    vi.useRealTimers();
   });
 });

@@ -123,8 +123,7 @@ export const useTokens = () => {
 
   const {
     data: balanceData,
-    isError: balanceFetchFailed,
-    isLoading: isBalanceLoading,
+    errorUpdateCount: balanceErrorCount,
     refetch: refetchBalances,
   } = useReadContracts({
     allowFailure: false,
@@ -207,13 +206,19 @@ export const useTokens = () => {
     veMentoContractData.symbol,
   ]);
 
+  const isBalanceMissing = isConnected && !!address && !balanceData;
+  // Each new attempt sets the query back to pending and clears its error. The
+  // count stays, so a failing read does not look new every few seconds.
+  const isBalanceError = isBalanceMissing && balanceErrorCount > 0;
+
   return {
-    isBalanceLoading,
+    isBalanceLoading: isBalanceMissing && !isBalanceError,
+    isBalanceError,
     /**
-     * The balances could not be read, so the zeros below are placeholders and
+     * The balances are not known (yet), so the zeros below are placeholders and
      * say nothing about the wallet. Check this before you show or compare them.
      */
-    isBalanceError: balanceFetchFailed && !balanceData,
+    isBalanceUnknown: isBalanceMissing,
     veMentoBalance,
     mentoBalance,
     mentoContractData,

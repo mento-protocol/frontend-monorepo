@@ -3,16 +3,17 @@ import { logger } from "@/utils/logger";
 import { FPMM_ABI, type Mento } from "@mento-protocol/mento-sdk";
 import { useQuery } from "@tanstack/react-query";
 import { type Address, erc20Abi, formatUnits } from "viem";
-import { useChainId } from "wagmi";
+import { useAccount, useChainId } from "wagmi";
 import type { ChainId } from "@/config/chains";
 import type { PoolDisplay } from "../types";
 import { createFreshPoolService } from "../fresh-pool-details";
 import {
   createPoolUsdPricingContext,
   getUsdTokenPrices,
+  hasUsdPrice,
 } from "../usd-quote-metadata";
 
-const PRICE_RETRY_INTERVAL = 10_000;
+const POSITION_RETRY_INTERVAL = 10_000;
 
 export interface UserPosition {
   /** The dollar values are missing for now and worth reading again */
@@ -39,7 +40,8 @@ async function getTokenPrices(sdk: Mento, pool: PoolDisplay, chainId: ChainId) {
   const freshPools = createFreshPoolService(sdk, chainId);
   const details = await freshPools.getPoolDetails(pool.poolAddr);
   if (details.poolType !== "FPMM") return { prices: null, isPending: false };
-  if (!details.pricing) return { prices: null, isPending: true };
+  const isPriceable = hasUsdPrice(details.token0, details.token1, chainId);
+  if (!details.pricing) return { prices: null, isPending: isPriceable };
 
   const prices = await getUsdTokenPrices({
     token0Address: details.token0,
@@ -51,7 +53,8 @@ async function getTokenPrices(sdk: Mento, pool: PoolDisplay, chainId: ChainId) {
       chainId,
     ),
   });
-  return { prices, isPending: false };
+  // Null when the pool that gives the EUR price has none right now
+  return { prices, isPending: isPriceable && prices === null };
 }
 
 interface UseUserPositionParams {
@@ -67,6 +70,7 @@ export function useUserPosition({
   enabled = true,
   chainId,
 }: UseUserPositionParams) {
+  const { address } = useAccount();
   const walletChainId = useChainId() as ChainId;
   const resolvedChainId = chainId ?? walletChainId;
   const hasBalance = lpBalance !== undefined && lpBalance > 0n;
@@ -75,47 +79,61 @@ export function useUserPosition({
     queryKey: [
       "user-position",
       pool.poolAddr,
+      address,
       lpBalance?.toString(),
       resolvedChainId,
     ],
     queryFn: async () => {
-      if (!lpBalance || lpBalance <= 0n) return null;
+      if (!address || !lpBalance || lpBalance <= 0n) return null;
 
       const sdk = await getMentoSdk(resolvedChainId);
       const publicClient = getPublicClient(resolvedChainId);
 
-      // The user's share is reserves * balance / supply, so reserves and supply
-      // must come from the same block. viem would reuse a block number from up
+      // The user's share is reserves * balance / supply, so all three must
+      // belong to the same block. viem would reuse a block number from up
       // to four seconds ago, which can lie before the user's own deposit.
       const poolAddress = pool.poolAddr as Address;
       const blockNumber = await publicClient.getBlockNumber({ cacheTime: 0 });
-      const [[reserve0, reserve1], totalSupply, { prices, isPending }] =
-        await Promise.all([
-          publicClient.readContract({
-            address: poolAddress,
-            abi: FPMM_ABI,
-            functionName: "getReserves",
-            blockNumber,
-          }) as Promise<readonly [bigint, bigint, bigint]>,
-          publicClient.readContract({
-            address: poolAddress,
-            abi: erc20Abi,
-            functionName: "totalSupply",
-            blockNumber,
-          }),
-          // The amounts are worth showing without their dollar value
-          getTokenPrices(sdk, pool, resolvedChainId).catch((error) => {
-            logger.warn(
-              `[useUserPosition] No prices for ${pool.poolAddr}:`,
-              error,
-            );
-            return { prices: null, isPending: true };
-          }),
-        ]);
+      const [
+        [reserve0, reserve1],
+        totalSupply,
+        balanceAtBlock,
+        { prices, isPending },
+      ] = await Promise.all([
+        publicClient.readContract({
+          address: poolAddress,
+          abi: FPMM_ABI,
+          functionName: "getReserves",
+          blockNumber,
+        }) as Promise<readonly [bigint, bigint, bigint]>,
+        publicClient.readContract({
+          address: poolAddress,
+          abi: erc20Abi,
+          functionName: "totalSupply",
+          blockNumber,
+        }),
+        publicClient.readContract({
+          address: poolAddress,
+          abi: erc20Abi,
+          functionName: "balanceOf",
+          args: [address],
+          blockNumber,
+        }),
+        // The amounts are worth showing without their dollar value
+        getTokenPrices(sdk, pool, resolvedChainId).catch((error) => {
+          logger.warn(
+            `[useUserPosition] No prices for ${pool.poolAddr}:`,
+            error,
+          );
+          return { prices: null, isPending: true };
+        }),
+      ]);
 
       // The node that answered has not seen the user's deposit yet: try again
-      if (lpBalance > totalSupply) {
-        throw new Error(`LP balance exceeds the supply of ${pool.poolAddr}`);
+      if (balanceAtBlock !== lpBalance) {
+        throw new Error(
+          `Block ${blockNumber} has another balance than expected`,
+        );
       }
       if (totalSupply <= 0n) return null;
 
@@ -163,9 +181,11 @@ export function useUserPosition({
       };
     },
     enabled: enabled && hasBalance,
-    // Amounts without prices count as a result, so nothing else retries them
+    // Nothing else repeats a failed read, or one that only lacks prices
     refetchInterval: ({ state }) =>
-      state.data?.isPricePending ? PRICE_RETRY_INTERVAL : false,
+      state.status === "error" || state.data?.isPricePending
+        ? POSITION_RETRY_INTERVAL
+        : false,
     staleTime: 10_000,
     gcTime: 30_000,
   });

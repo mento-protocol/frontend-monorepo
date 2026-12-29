@@ -5,7 +5,8 @@ import { useAddTokens, useTokens } from "@/features/tokens";
 import { IconMento } from "@mento-protocol/ui";
 
 export function BalancesSummaryMento() {
-  const { mentoBalance, veMentoBalance, isBalanceError } = useTokens();
+  const { mentoBalance, veMentoBalance, isBalanceUnknown, isBalanceError } =
+    useTokens();
   const { addMento, addVeMento } = useAddTokens();
 
   const totalVotingPower =
@@ -14,6 +15,8 @@ export function BalancesSummaryMento() {
       : Number(veMentoBalance.formatted).toLocaleString(undefined, {
           maximumFractionDigits: 3,
         });
+
+  const placeholder = isBalanceError ? "Unavailable" : "Loading...";
 
   return (
     <div className="flex w-full flex-col">
@@ -27,8 +30,8 @@ export function BalancesSummaryMento() {
           <span>{mentoBalance.symbol}</span>
         </div>
         <div className="font-medium flex flex-row items-center justify-center">
-          {isBalanceError
-            ? "Unavailable"
+          {isBalanceUnknown
+            ? placeholder
             : NumbersService.parseNumericValue(mentoBalance.formatted, 1)}
         </div>
       </div>
@@ -43,7 +46,7 @@ export function BalancesSummaryMento() {
           <span>{veMentoBalance.symbol}</span>
         </div>
         <div className="font-medium flex flex-row items-center justify-center">
-          {isBalanceError ? "Unavailable" : totalVotingPower}
+          {isBalanceUnknown ? placeholder : totalVotingPower}
         </div>
       </div>
     </div>

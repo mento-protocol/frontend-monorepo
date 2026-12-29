@@ -154,14 +154,22 @@ describe("LockFormFields balance validation", () => {
     const amountInput = screen.getByTestId<HTMLInputElement>("lockAmountInput");
 
     await act(async () => {});
-    expect(screen.getByText("Balance: unavailable")).toBeTruthy();
+    expect(screen.getByText("Balance: not loaded")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "MAX" }));
     expect(amountInput.value).toBe("");
     fireEvent.change(amountInput, { target: { value: "1" } });
 
     await waitFor(() => {
       expect(screen.getByTestId("amountError").textContent).toBe(
-        "Your balance could not be loaded",
+        "Your balance is not loaded",
+      );
+    });
+
+    // Extending a lock adds nothing and needs no balance
+    fireEvent.change(amountInput, { target: { value: "0" } });
+    await waitFor(() => {
+      expect(screen.getByTestId("amountError").textContent).not.toContain(
+        "balance",
       );
     });
   });

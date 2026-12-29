@@ -11,6 +11,8 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
+  balanceErrors: 0,
+  positionErrors: 0,
   address: "0xabc" as string | undefined,
   balance: undefined as bigint | undefined,
   blockNumber: undefined as bigint | undefined,
@@ -90,12 +92,16 @@ vi.mock("@repo/web3", () => ({
     displayReserve1: pool.reserves.token1,
   }),
   useExplorerUrl: (chainId: number) => `https://explorer/${chainId}`,
-  useUserPosition: () => ({ data: mocks.position }),
+  useUserPosition: () => ({
+    data: mocks.position,
+    errorUpdateCount: mocks.positionErrors,
+  }),
 }));
 vi.mock("@repo/web3/wagmi", () => ({
   useAccount: () => ({ address: mocks.address }),
   useReadContract: () => ({
     data: mocks.balance,
+    errorUpdateCount: mocks.balanceErrors,
     refetch: mocks.refetchBalance,
   }),
   useBlockNumber: () => ({ data: mocks.blockNumber }),
@@ -140,6 +146,8 @@ const makePool = (overrides: Record<string, unknown> = {}) =>
 beforeEach(() => {
   vi.clearAllMocks();
   Object.assign(mocks, {
+    balanceErrors: 0,
+    positionErrors: 0,
     address: "0xabc",
     balance: undefined,
     blockNumber: undefined,
@@ -193,6 +201,38 @@ describe("LiquidityPanel", () => {
     expect(screen.getByText("LEGACY")).toBeTruthy();
     expect(screen.getByText("—")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Return" })).toBeTruthy();
+  });
+
+  it("does not say there is no liquidity when the balance cannot be read", () => {
+    mocks.balanceErrors = 1;
+    render(
+      <LiquidityPanel pool={makePool()} mode="manage" onClose={vi.fn()} />,
+    );
+    expect(screen.getByRole("status").textContent).toContain(
+      "could not be loaded",
+    );
+    expect(screen.getByText("remove form")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove Liquidity" }).title).toBe(
+      "Your balance is not loaded",
+    );
+  });
+
+  it("says so when a position cannot be read", () => {
+    mocks.balance = 10n;
+    mocks.positionErrors = 1;
+    render(
+      <LiquidityPanel pool={makePool()} mode="manage" onClose={vi.fn()} />,
+    );
+    expect(screen.getByRole("status")).toBeTruthy();
+  });
+
+  it("shows no error for a wallet without liquidity", () => {
+    mocks.balance = 0n;
+    render(
+      <LiquidityPanel pool={makePool()} mode="manage" onClose={vi.fn()} />,
+    );
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByText(/add form/)).toBeTruthy();
   });
 
   it("opens removal for an LP holder and shows the position", () => {

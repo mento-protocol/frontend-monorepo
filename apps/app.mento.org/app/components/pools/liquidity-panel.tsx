@@ -54,7 +54,11 @@ export function LiquidityPanel({
     query: { enabled: !!address },
   });
 
-  const { data: lpBalance, refetch: refetchLpBalance } = useReadContract({
+  const {
+    data: lpBalance,
+    refetch: refetchLpBalance,
+    errorUpdateCount: lpBalanceErrorCount,
+  } = useReadContract({
     chainId: resolvedChainId,
     address: pool.poolAddr as Address,
     abi: erc20Abi,
@@ -87,23 +91,27 @@ export function LiquidityPanel({
   const effectiveLpBalance = optimisticLpBalance ?? lpBalance;
   const hasLPTokens =
     effectiveLpBalance !== undefined && effectiveLpBalance > 0n;
+  const isLpBalanceUnknown = !!address && effectiveLpBalance === undefined;
 
-  const { data: position } = useUserPosition({
-    pool,
-    lpBalance: effectiveLpBalance,
-    enabled: hasLPTokens,
-    chainId: resolvedChainId,
-  });
+  // The counts survive a new attempt, which clears the error itself
+  const { data: position, errorUpdateCount: positionErrorCount } =
+    useUserPosition({
+      pool,
+      lpBalance: effectiveLpBalance,
+      enabled: hasLPTokens,
+      chainId: resolvedChainId,
+    });
 
   const [activeTab, setActiveTab] = useState<TabMode>(
     mode === "deposit" ? "add" : "remove",
   );
 
   useEffect(() => {
-    if (!hasLPTokens && activeTab === "remove") {
+    // Not known yet is no reason to leave the tab the user asked for
+    if (!hasLPTokens && !isLpBalanceUnknown && activeTab === "remove") {
       setActiveTab("add");
     }
-  }, [hasLPTokens, activeTab]);
+  }, [hasLPTokens, isLpBalanceUnknown, activeTab]);
 
   useEffect(() => {
     if (!address || blockNumber === undefined) return;
@@ -221,7 +229,9 @@ export function LiquidityPanel({
         )}
         title={
           isRemoveDisabled
-            ? "Available only when you have added liquidity"
+            ? isLpBalanceUnknown
+              ? "Your balance is not loaded"
+              : "Available only when you have added liquidity"
             : undefined
         }
       >
@@ -342,6 +352,18 @@ export function LiquidityPanel({
           </div>
         </div>
       </div>
+
+      {(isLpBalanceUnknown
+        ? lpBalanceErrorCount > 0
+        : hasLPTokens && !position && positionErrorCount > 0) && (
+        <p
+          role="status"
+          className="px-4 py-3 text-sm rounded-xl border border-border bg-card text-muted-foreground"
+        >
+          Your position could not be loaded. Your funds are not affected. Trying
+          again...
+        </p>
+      )}
 
       {/* Position Card */}
       {position && (

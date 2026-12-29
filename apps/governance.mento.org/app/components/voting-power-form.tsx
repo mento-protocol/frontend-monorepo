@@ -36,8 +36,13 @@ export default function VotingPowerForm() {
   const { address } = useAccount();
   const { isLoading, refetch } = useLockInfo(address);
 
-  const { mentoBalance, veMentoBalance, isBalanceError, refetchBalances } =
-    useTokens();
+  const {
+    mentoBalance,
+    veMentoBalance,
+    isBalanceUnknown,
+    isBalanceError,
+    refetchBalances,
+  } = useTokens();
   const { locks, refetch: refetchLocks } = useLocksByAccount({
     account: address,
   });
@@ -134,7 +139,7 @@ export default function VotingPowerForm() {
 
   // Check if user has no locks, no veMENTO, and no locked MENTO
   const hasNoLocks =
-    !isBalanceError && summary.lockedMento === 0 && summary.totalVe === 0;
+    !isBalanceUnknown && summary.lockedMento === 0 && summary.totalVe === 0;
 
   const formattedVeMentoReceived = useMemo(() => {
     return isCalculating ? "..." : veMentoReceived.toLocaleString();
@@ -162,7 +167,7 @@ export default function VotingPowerForm() {
             <CardContent>
               <LockFormFields
                 ref={lockFormRef}
-                mentoBalance={isBalanceError ? undefined : mentoBalance.value}
+                mentoBalance={isBalanceUnknown ? undefined : mentoBalance.value}
                 currentAddress={address}
                 amountLabel="MENTO to lock"
                 amountPlaceholder="0"

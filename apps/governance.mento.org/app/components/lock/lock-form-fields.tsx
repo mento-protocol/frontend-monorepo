@@ -34,6 +34,7 @@ import { Controller, useForm, useFormContext } from "react-hook-form";
 import spacetime from "spacetime";
 import { formatUnits, parseEther } from "viem";
 
+export const LOCKING_BALANCE_UNKNOWN_ERROR = "balanceUnknown";
 const LOCK_AMOUNT_FORMAT = /^(?:\d+)(?:\.\d{1,18})?$/;
 
 // Helper function to calculate the first valid Wednesday
@@ -47,17 +48,16 @@ const getFirstWednesdayAfterMinPeriod = () => {
 
 export function validateAmountWithinBalance(
   value: unknown,
-  mentoBalance: bigint | undefined,
+  mentoBalance: bigint,
 ) {
   if (value === undefined || value === null || value === "") return true;
   const normalized = String(value);
   if (!LOCK_AMOUNT_FORMAT.test(normalized)) return true;
-  if (mentoBalance === undefined) return "Your balance could not be loaded";
   return parseEther(normalized) <= mentoBalance || "Insufficient balance";
 }
 
 interface LockFormFieldsProps {
-  /** Undefined when the balance could not be read */
+  /** Undefined while the balance is not known */
   mentoBalance: bigint | undefined;
   lock?: LockWithExpiration;
   currentAddress?: string;
@@ -114,7 +114,14 @@ export const LockFormFields = forwardRef<
         // Require a valid decimal number, with optional fractional part of 1-18 digits (no trailing dot like "0.")
         return LOCK_AMOUNT_FORMAT.test(v) || "Invalid amount format";
       },
-      max: (v) => validateAmountWithinBalance(v, mentoBalance),
+      // Its own type, so that the lock button does not call it insufficient
+      [LOCKING_BALANCE_UNKNOWN_ERROR]: (v) =>
+        mentoBalance !== undefined ||
+        !(Number(v) > 0) ||
+        "Your balance is not loaded",
+      max: (v) =>
+        mentoBalance === undefined ||
+        validateAmountWithinBalance(v, mentoBalance),
       min: (v) => {
         if (v === undefined || v === null || v === "") return true;
         const amount = Number(v);
@@ -395,7 +402,7 @@ export const LockFormFields = forwardRef<
   }, [veMentoReceived, isCalculating, onVeMentoCalculated]);
 
   const formattedMentoBalance = useMemo(() => {
-    if (mentoBalance === undefined) return "unavailable";
+    if (mentoBalance === undefined) return "not loaded";
     return Number(formatUnits(mentoBalance, 18)).toLocaleString();
   }, [mentoBalance]);
 

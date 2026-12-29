@@ -28,45 +28,62 @@ beforeEach(() => {
 });
 
 describe("useTokens balances", () => {
-  it("reports a failed first read instead of an empty wallet", () => {
+  it.each([
+    ["has failed", { isError: true, status: "error" }],
+    // React Query clears the error when the next attempt starts
+    ["is being tried again", { isError: false, status: "pending" }],
+  ])("does not report an empty wallet when the read %s", (_case, state) => {
     mocks.balances = {
       data: undefined,
-      isSuccess: false,
-      isError: true,
-      isLoading: false,
+      errorUpdateCount: 1,
       refetch,
+      ...state,
     };
     const { result } = renderHook(() => useTokens());
 
     expect(result.current.isBalanceError).toBe(true);
+    expect(result.current.isBalanceUnknown).toBe(true);
+    expect(result.current.isBalanceLoading).toBe(false);
+  });
+
+  it("reports the first read as loading, also while offline", () => {
+    mocks.balances = {
+      data: undefined,
+      errorUpdateCount: 0,
+      status: "pending",
+      fetchStatus: "paused",
+      refetch,
+    };
+    const { result } = renderHook(() => useTokens());
+
+    expect(result.current.isBalanceLoading).toBe(true);
+    expect(result.current.isBalanceUnknown).toBe(true);
+    expect(result.current.isBalanceError).toBe(false);
   });
 
   it("keeps the last good balances when a background refresh fails", () => {
     mocks.balances = {
       data: [2n * 10n ** 18n, 3n * 10n ** 18n],
-      isSuccess: false,
+      errorUpdateCount: 1,
       isError: true,
-      isLoading: false,
       refetch,
     };
     const { result } = renderHook(() => useTokens());
 
     expect(result.current.mentoBalance.formatted).toBe("2.00");
     expect(result.current.veMentoBalance.formatted).toBe("3.00");
-    expect(result.current.isBalanceError).toBe(false);
+    expect(result.current.isBalanceUnknown).toBe(false);
   });
 
   it("shows a wallet that is really empty as zero", () => {
     mocks.balances = {
       data: [0n, 0n],
-      isSuccess: true,
-      isError: false,
-      isLoading: false,
+      errorUpdateCount: 0,
       refetch,
     };
     const { result } = renderHook(() => useTokens());
 
     expect(result.current.mentoBalance.value).toBe(0n);
-    expect(result.current.isBalanceError).toBe(false);
+    expect(result.current.isBalanceUnknown).toBe(false);
   });
 });
