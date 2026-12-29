@@ -462,6 +462,8 @@ export const LockFormFields = forwardRef<
             data-testid={amountInputTestId}
             placeholder={amountPlaceholder}
             name={amountRegister.name}
+            // A refused insertion goes back to what the form holds
+            value={amountToLock ?? ""}
             onBlur={amountRegister.onBlur}
             ref={(e) => {
               amountRegister.ref(e);

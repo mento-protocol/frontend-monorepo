@@ -1,5 +1,11 @@
 import React from "react";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // ---------------------------------------------------------------------------
@@ -49,7 +55,11 @@ vi.mock("@mento-protocol/ui", () => ({
     children,
     ...rest
   }: React.HTMLAttributes<HTMLDivElement>) => <div {...rest}>{children}</div>,
-  Tabs: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  Tabs: ({ children, value }: { children: React.ReactNode; value: string }) => (
+    <div data-testid="management-tabs" data-value={value}>
+      {children}
+    </div>
+  ),
   TabsContent: ({
     children,
     value,
@@ -63,10 +73,16 @@ vi.mock("@mento-protocol/ui", () => ({
   TabsTrigger: ({
     children,
     value,
+    ref,
   }: {
     children: React.ReactNode;
     value: string;
-  }) => <button data-tab-trigger={value}>{children}</button>,
+    ref?: React.Ref<HTMLButtonElement>;
+  }) => (
+    <button ref={ref} data-tab-trigger={value}>
+      {children}
+    </button>
+  ),
   Skeleton: () => <div data-testid="skeleton" />,
   TokenIcon: () => <div data-testid="token-icon" />,
 }));
@@ -112,7 +128,9 @@ vi.mock("@repo/web3/wagmi", () => ({
 }));
 
 vi.mock("./adjust-form", () => ({
-  AdjustForm: () => <div data-testid="adjust-form" />,
+  AdjustForm: ({ onClosePosition }: { onClosePosition: () => void }) => (
+    <button data-testid="adjust-form" onClick={onClosePosition} />
+  ),
 }));
 
 vi.mock("./close-form", () => ({
@@ -385,6 +403,17 @@ describe("ManageTroveView — owner-only management", () => {
 
     expectFormsRendered(true);
     expect(screen.getByText("Adjust Position")).toBeTruthy();
+  });
+
+  it("opens the close form when the adjust form asks for it", () => {
+    renderView();
+    const tabs = screen.getByTestId("management-tabs");
+    expect(tabs.dataset.value).toBe("adjust");
+
+    fireEvent.click(screen.getByTestId("adjust-form"));
+
+    expect(tabs.dataset.value).toBe("close");
+    expect(document.activeElement?.textContent).toBe("Close Trove");
   });
 
   it("(f) renders the management tabs for a zombie trove owned by the connected wallet", () => {

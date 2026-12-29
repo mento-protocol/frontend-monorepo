@@ -1,25 +1,130 @@
-import type * as React from "react";
+import * as React from "react";
+import { toast } from "sonner";
 
+import {
+  type PastedAmount,
+  parsePastedAmount,
+} from "@/lib/parse-pasted-amount.js";
 import { cn } from "@/lib/utils.js";
 
+const AMOUNT_TOAST_ID = "coin-input-amount";
+
+/**
+ * Returns text that entered the field in one piece (autofill, or a paste that
+ * a phone keyboard reports as typing), or null when the user is typing,
+ * deleting or undoing. Only such text may contain thousands separators: in the
+ * whole field they look the same as a decimal point the user typed.
+ */
+function getInsertedText(event: Event, fieldValue: string): string | null {
+  const { inputType = "", data } = event as InputEvent;
+  const isTyping =
+    /^(insertText|insertCompositionText|delete|history)/.test(inputType) &&
+    !(inputType === "insertText" && data && data.length > 1);
+  return isTyping ? null : (data ?? fieldValue);
+}
+
+function refuseAmount(
+  text: string,
+  refusal: Exclude<PastedAmount, { status: "ok" }>,
+) {
+  toast.error(
+    refusal.status === "ambiguous"
+      ? `"${text.trim()}" could mean ${refusal.readings[0]} or ${refusal.readings[1]}. Please type the amount.`
+      : "That is not a plain number. Please type the amount.",
+    { id: AMOUNT_TOAST_ID },
+  );
+}
+
+/** Replaces the selection as if the user had typed `text`. */
+function typeText(input: HTMLInputElement, text: string) {
+  // Deprecated, but the only way that keeps the browser's undo history
+  if (document.execCommand?.("insertText", false, text)) return;
+
+  input.setRangeText(
+    text,
+    input.selectionStart ?? input.value.length,
+    input.selectionEnd ?? input.value.length,
+    "end",
+  );
+  input.dispatchEvent(
+    new InputEvent("input", {
+      bubbles: true,
+      data: text,
+      inputType: "insertText",
+    }),
+  );
+}
+
+/**
+ * Amount field. Pasted text that cannot be read for certain is refused with a
+ * toast, so the app has to render `Toaster` for the user to see why.
+ */
 function CoinInput({
   className,
   type = "text",
   onChange,
+  onDragStart,
+  onDragEnd,
   ...props
 }: React.ComponentProps<"input">) {
+  // What the field showed before the current edit. An uncontrolled field has no
+  // `value` prop to go back to, and blanking it would hide the amount that its
+  // form still holds.
+  const valueBeforeEdit = React.useRef("");
+  const isDraggingOwnText = React.useRef(false);
+  const rememberValue = (e: React.SyntheticEvent<HTMLInputElement>) => {
+    valueBeforeEdit.current = e.currentTarget.value;
+  };
+
+  // For invalid input, keep the previous valid value by setting it back
+  const restorePreviousValue = (e: React.ChangeEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    const previousValue = props.value?.toString() ?? valueBeforeEdit.current;
+    if (e.target instanceof HTMLInputElement) {
+      // Use setTimeout to ensure this happens after React's synthetic event handling
+      setTimeout(() => {
+        e.target.value = previousValue;
+      }, 0);
+    }
+  };
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     let currentValue = e.target.value;
 
     // Allow empty string
     if (currentValue === "") {
       onChange?.(e);
+      valueBeforeEdit.current = "";
+      return;
+    }
+
+    // Limit input length to prevent excessive processing
+    if (currentValue.length > 100) {
+      restorePreviousValue(e);
       return;
     }
 
     let eventForCallback = e; // By default, pass the original event
 
-    // Convert comma to dot for decimal separator
+    const insertedText = getInsertedText(e.nativeEvent, currentValue);
+    if (insertedText !== null) {
+      const amount = parsePastedAmount(insertedText);
+      if (amount.status !== "ok") {
+        restorePreviousValue(e);
+        refuseAmount(insertedText, amount);
+        return;
+      }
+      if (insertedText === currentValue && amount.value !== currentValue) {
+        currentValue = amount.value;
+        eventForCallback = {
+          ...e,
+          target: { ...e.target, value: currentValue },
+          currentTarget: { ...e.currentTarget, value: currentValue },
+        };
+      }
+    }
+
+    // From here on a comma is the decimal separator, and there can be only one
     if (currentValue.includes(",")) {
       currentValue = currentValue.replace(/,/g, ".");
       eventForCallback = {
@@ -39,19 +144,6 @@ function CoinInput({
       };
     }
 
-    // Only allow numbers and one decimal point using the (potentially modified) currentValue
-    // Optimized regex to prevent ReDoS: use possessive quantifiers and limit input length
-    // Limit input length to prevent excessive processing
-    if (currentValue.length > 100) {
-      e.preventDefault();
-      if (e.target instanceof HTMLInputElement) {
-        setTimeout(() => {
-          e.target.value = props.value?.toString() || "";
-        }, 0);
-      }
-      return;
-    }
-
     // Use a more efficient regex pattern that avoids catastrophic backtracking
     // Pattern: optional digits, optional dot, optional digits after dot
     const numericRegex = /^\d*\.?\d*$/;
@@ -63,18 +155,45 @@ function CoinInput({
     ) {
       // Note: Multiple leading zeros are now allowed, matching Uniswap's behavior
       onChange?.(eventForCallback); // Pass the appropriate event object
+      valueBeforeEdit.current = currentValue;
     } else {
-      // For invalid input, prevent the default behavior
-      e.preventDefault();
-
-      // Keep the previous valid value by setting the input's value back
-      if (e.target instanceof HTMLInputElement) {
-        // Use setTimeout to ensure this happens after React's synthetic event handling
-        setTimeout(() => {
-          e.target.value = props.value?.toString() || "";
-        }, 0);
-      }
+      restorePreviousValue(e);
     }
+  };
+
+  // Read pasted or dropped text before it joins the text in the field.
+  // Afterwards a decimal point that was typed looks the same as a separator.
+  const insertAmount = (
+    e: React.SyntheticEvent<HTMLInputElement>,
+    text: string | undefined,
+    { replaceAll }: { replaceAll: boolean },
+  ) => {
+    const input = e.currentTarget;
+    if (input.readOnly || !text) return;
+
+    rememberValue(e);
+    const amount = parsePastedAmount(text);
+    if (amount.status !== "ok") {
+      e.preventDefault();
+      refuseAmount(text, amount);
+      return;
+    }
+    // A number input reports no caret, so the text cannot be put in its place.
+    // The browser inserts it there itself.
+    if (input.selectionStart === null) {
+      // It would insert the original text, whose separators it reads its own way
+      if (amount.value !== text.trim()) {
+        e.preventDefault();
+        refuseAmount(text, { status: "invalid" });
+      }
+      return;
+    }
+    e.preventDefault();
+    if (replaceAll) {
+      input.focus();
+      input.select();
+    }
+    typeText(input, amount.value);
   };
 
   // Add keydown handler to prevent entering invalid characters
@@ -139,6 +258,29 @@ function CoinInput({
         className,
       )}
       onChange={handleChange}
+      onFocusCapture={rememberValue}
+      onKeyDownCapture={rememberValue}
+      onPaste={(e) =>
+        insertAmount(e, e.clipboardData?.getData("text"), { replaceAll: false })
+      }
+      // The caret does not follow the pointer, so a dropped amount replaces all
+      onDrop={(e) => {
+        // Part of this amount, dragged by accident: leave the amount alone
+        if (isDraggingOwnText.current) e.preventDefault();
+        else
+          insertAmount(e, e.dataTransfer?.getData("text"), {
+            replaceAll: true,
+          });
+      }}
+      onDragStart={(e) => {
+        onDragStart?.(e);
+        // No drag, and no end of it, once the caller has cancelled it
+        isDraggingOwnText.current = !e.defaultPrevented;
+      }}
+      onDragEnd={(e) => {
+        isDraggingOwnText.current = false;
+        onDragEnd?.(e);
+      }}
       onKeyDown={handleKeyDown}
       inputMode="decimal"
       {...props}
