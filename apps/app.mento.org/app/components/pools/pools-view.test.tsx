@@ -272,10 +272,22 @@ describe("PoolsView", () => {
       failed,
       known,
     ]);
-    expect(structuralSharing([known, failed], [failed, recovered])).toEqual([
-      known,
-      recovered,
-    ]);
+    const merged = structuralSharing([known, failed], [failed, recovered]);
+    expect(merged).toMatchObject([known, recovered]);
+
+    // The kept balance is shown, and still counts as failed
+    cleanup();
+    Object.assign(wallet, { address: "0xuser", isConnected: true });
+    readsMock.mockReturnValue({ data: merged, isError: false });
+    render(<PoolsView />);
+    // Asked in key order: Monad (143) first, then Celo (42220)
+    expect(screen.getByTestId("positions").textContent).toBe(
+      "143:0xmonadpool=5,42220:0xcelopool=7",
+    );
+    expect(screen.getByText(/Your balances on Monad are/)).toBeTruthy();
+    const { refetchInterval } = (readsMock.mock.calls.at(-1)?.[0] as ReadConfig)
+      .query;
+    expect(refetchInterval({ state: { data: merged } })).toBeGreaterThan(0);
   });
 
   it("disables the positions filter when no balance could be read", () => {

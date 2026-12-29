@@ -31,8 +31,13 @@ const filterTabs: { value: PoolFilterType; label: string }[] = [
 const POSITIONS_RETRY_INTERVAL = 10_000;
 
 type BalanceRead =
-  | { status: "success"; result: bigint }
+  // `isOutdated`: kept from an earlier read, because the latest one failed
+  | { status: "success"; result: bigint; isOutdated?: boolean }
   | { status: "failure"; error: Error };
+
+function hasFailed(read: BalanceRead): boolean {
+  return read.status === "failure" || read.isOutdated === true;
+}
 
 /** Both lists answer the same query, so they have the same order. */
 function keepLastBalances(previous: unknown, next: unknown): unknown {
@@ -40,7 +45,7 @@ function keepLastBalances(previous: unknown, next: unknown): unknown {
   return (next as BalanceRead[]).map((read, index) => {
     const known = last?.[index];
     return read.status === "failure" && known?.status === "success"
-      ? known
+      ? { ...known, isOutdated: true }
       : read;
   });
 }
@@ -127,9 +132,7 @@ export function PoolsView() {
       structuralSharing: keepLastBalances,
       // A failed read counts as a result here, so nothing else retries it
       refetchInterval: ({ state }) =>
-        state.data?.some((read) => read.status === "failure")
-          ? POSITIONS_RETRY_INTERVAL
-          : false,
+        state.data?.some(hasFailed) ? POSITIONS_RETRY_INTERVAL : false,
     },
   });
   const { positionBalancesByPool, failedPositionChainIds } = useMemo(() => {
@@ -140,7 +143,8 @@ export function PoolsView() {
       const read = positionBalances?.[index];
       if (read?.status === "success") {
         balances.set(pool.key, read.result);
-      } else if (read?.status === "failure" || isPositionsError) {
+      }
+      if (read ? hasFailed(read) : isPositionsError) {
         failedChainIds.add(pool.chainId);
       }
     });
