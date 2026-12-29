@@ -1,3 +1,4 @@
+import { encodeFunctionData, parseAbi } from "viem";
 import { describe, expect, it } from "vitest";
 import { decodeTransaction } from "./decodeTransaction";
 
@@ -67,5 +68,50 @@ describe("decodeTransaction", () => {
     );
 
     expect(decoded).toBeNull();
+  });
+
+  it("labels an overloaded governor call with the function it calls", async () => {
+    const decoded = await decodeTransaction(
+      {
+        address: "0x0000000000000000000000000000000000000001",
+        value: "0",
+        data: encodeFunctionData({
+          abi: parseAbi(["function queue(uint256 proposalId)"]),
+          args: [42n],
+        }),
+      },
+      EMPTY_ABI_MAP,
+    );
+
+    expect(decoded).toEqual({
+      functionName: "queue",
+      functionSignature: "queue(uint256)",
+      args: [{ name: "proposalId", type: "uint256", value: "42" }],
+    });
+  });
+
+  it("tells overloads in a fetched ABI apart", async () => {
+    const address = "0x0000000000000000000000000000000000000001";
+    const abi = parseAbi([
+      "function setLimit(address token, uint256 limit)",
+      "function setLimit(uint256 limit, address token)",
+    ]);
+    const decoded = await decodeTransaction(
+      {
+        address,
+        value: "0",
+        data: encodeFunctionData({
+          abi: [abi[1]],
+          args: [1000n, address],
+        }),
+      },
+      new Map([[address, { abi } as never]]),
+    );
+
+    expect(decoded?.functionSignature).toBe("setLimit(uint256,address)");
+    expect(decoded?.args).toEqual([
+      { name: "limit", type: "uint256", value: "1000" },
+      { name: "token", type: "address", value: address },
+    ]);
   });
 });
