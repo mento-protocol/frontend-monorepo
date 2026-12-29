@@ -63,26 +63,16 @@ function parseTestnetModeCookieValue(value?: string | null): boolean | null {
   return parseStoredBoolean(valueText);
 }
 
-function readCookieValue(
-  cookieSource: string | null | undefined,
-  key: string,
-): string | null {
-  if (!cookieSource) return null;
-
-  const prefix = `${key}=`;
-  const match = cookieSource
-    .split(";")
-    .map((part) => part.trim())
-    .find((part) => part.startsWith(prefix));
-
-  return match ? match.slice(prefix.length) : null;
-}
-
-export function readTestnetModeCookie(cookieSource?: string | null): boolean {
+/**
+ * Reads the value through `get`, not from the serialized cookies: Next encodes
+ * values when it serializes them, which turns `v1:123:1` into `v1%3A123%3A1`.
+ */
+export function readTestnetModeCookie(cookies: {
+  get(name: string): { value: string } | undefined;
+}): boolean {
   return (
-    parseTestnetModeCookieValue(
-      readCookieValue(cookieSource, "mento_testnet_mode"),
-    ) ?? false
+    parseTestnetModeCookieValue(cookies.get("mento_testnet_mode")?.value) ??
+    false
   );
 }
 

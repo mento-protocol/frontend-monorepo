@@ -187,6 +187,24 @@ describe("TipTapFloatingMenu", () => {
     expect(screen.getAllByRole("listbox")).toHaveLength(2);
   });
 
+  it("leaves the cursor in the editor while a search highlights an item", () => {
+    const harness = createEditor();
+    harness.editorElement.tabIndex = 0;
+    render(<TipTapFloatingMenu editor={harness.editor} />);
+    harness.editorElement.focus();
+
+    // Enter runs the first item before anything is highlighted
+    expect(screen.getByRole("status").textContent).toBe("Text");
+    for (const text of ["/h", "/head", "/bul"]) {
+      harness.setText(text);
+      updateEditor(harness);
+      act(() => vi.advanceTimersByTime(150));
+      expect(document.activeElement).toBe(harness.editorElement);
+    }
+    expect(getOption("Bullet List").classList).toContain("bg-accent/50");
+    expect(screen.getByRole("status").textContent).toBe("Bullet List");
+  });
+
   it("closes for outside clicks but stays open for editor and menu clicks", () => {
     const harness = createEditor();
     render(<TipTapFloatingMenu editor={harness.editor} />);

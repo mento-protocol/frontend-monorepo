@@ -1,8 +1,5 @@
-import {
-  cookieToInitialState,
-  deserialize,
-  wagmiSsrConfig,
-} from "@repo/web3/wagmi-ssr";
+import { cookieToInitialState, deserialize } from "wagmi";
+import { wagmiSsrConfig } from "./wagmi-ssr";
 
 function getWagmiCookiePayload(cookie: string | null): string | undefined {
   const storageKey = wagmiSsrConfig.storage?.key;

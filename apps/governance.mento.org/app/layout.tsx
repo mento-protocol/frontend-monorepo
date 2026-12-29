@@ -4,7 +4,7 @@ import "./globals.css";
 
 import { CommunityCard, Footer, IconCheck, Toaster } from "@mento-protocol/ui";
 import { ApolloProvider } from "./apollo-provider";
-import { cookieToInitialState, wagmiSsrConfig } from "@repo/web3/wagmi-ssr";
+import { getWagmiInitialState } from "@repo/web3/wagmi-ssr";
 import { Analytics } from "@vercel/analytics/react";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
@@ -48,10 +48,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const initialState = cookieToInitialState(
-    wagmiSsrConfig,
-    (await headers()).get("cookie"),
-  );
+  const initialState = getWagmiInitialState((await headers()).get("cookie"));
 
   return (
     <html lang="en">

@@ -33,14 +33,36 @@ const LinkToolbar = React.forwardRef<HTMLButtonElement, ButtonProps>(
       e.preventDefault();
       const url = getUrlFromString(link);
       if (url) {
-        editor?.chain().focus().setLink({ href: url }).run();
+        const chain = editor?.chain().focus();
+        // With only the cursor in a link, change that whole link
+        if (editor?.state.selection.empty) chain?.extendMarkRange("link");
+        chain?.setLink({ href: url }).run();
       }
       setOpen(false);
     };
 
+    // The editor object stays the same while the selection moves, so read the
+    // selected link when the box opens and again when the selection changes.
     React.useEffect(() => {
-      setLink(editor?.getAttributes("link").href ?? "");
-    }, [editor]);
+      if (!editor || !open) return;
+
+      const getHref = (): string => editor.getAttributes("link").href ?? "";
+      let selected = getHref();
+      setLink(selected);
+
+      const showSelectedLink = () => {
+        const previous = selected;
+        selected = getHref();
+        if (selected === previous) return;
+        // Keep an address typed before selecting the text it is meant for
+        const next = selected;
+        setLink((current) => (next || current === previous ? next : current));
+      };
+      editor.on("selectionUpdate", showSelectedLink);
+      return () => {
+        editor.off("selectionUpdate", showSelectedLink);
+      };
+    }, [editor, open]);
 
     return (
       <Popover modal={false} open={open} onOpenChange={setOpen}>

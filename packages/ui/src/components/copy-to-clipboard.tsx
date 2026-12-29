@@ -19,11 +19,11 @@ export const CopyToClipboard = ({
 }: CopyToClipboardProps) => {
   const [copied, setCopied] = useState<string | null>(null);
 
-  const handleCopyAddress = (event: React.MouseEvent) => {
+  const handleCopyAddress = async (event: React.MouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
     try {
-      navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(text);
       toast.success(toastMsg || "Address copied to clipboard", {
         duration: 2000,
       });
@@ -33,6 +33,12 @@ export const CopyToClipboard = ({
       }, 2000);
     } catch (error) {
       console.error("Failed to copy address", error);
+      toast.error(
+        "Could not copy. Your browser blocked access to the clipboard.",
+        {
+          duration: 4000,
+        },
+      );
     }
   };
 

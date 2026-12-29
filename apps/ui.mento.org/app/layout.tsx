@@ -1,6 +1,7 @@
 import "@mento-protocol/ui/globals.css";
 import "./globals.css";
 
+import { Toaster } from "@mento-protocol/ui";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 
@@ -29,6 +30,7 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className={inter.className}>
         <AppShell>{children}</AppShell>
+        <Toaster />
       </body>
     </html>
   );

@@ -1,6 +1,10 @@
 "use client";
 
-import { getTokenBySymbol, getTokenDecimals } from "@/config/tokens";
+import {
+  getTokenBySymbol,
+  getTokenDecimals,
+  getTokenOptionsByChainId,
+} from "@/config/tokens";
 import { useAccountBalances } from "@/features/accounts/use-account-balances";
 import { formatBalance, formatWithMaxDecimals } from "@/features/swap/utils";
 import { TokenSymbol } from "@mento-protocol/mento-sdk";
@@ -13,6 +17,7 @@ export function BalancesSummary() {
   const {
     data: balances,
     isLoading,
+    isPlaceholderData,
     isError,
   } = useAccountBalances({
     address: address,
@@ -21,7 +26,13 @@ export function BalancesSummary() {
 
   const tokenSymbols = balances ? (Object.keys(balances) as TokenSymbol[]) : [];
 
-  if (isLoading) {
+  const unreadTokens = balances
+    ? getTokenOptionsByChainId(chainId).filter(
+        (symbol) => balances[symbol] === undefined,
+      )
+    : [];
+
+  if (isLoading || (address && isPlaceholderData)) {
     return (
       <div className="space-y-2 flex flex-col">
         <p className="text-sm text-muted-foreground">Loading balances...</p>
@@ -39,8 +50,8 @@ export function BalancesSummary() {
 
   if (
     !balances ||
-    tokenSymbols.length === 0 ||
-    tokenSymbols.every((symbol) => balances[symbol] === "0")
+    (unreadTokens.length === 0 &&
+      tokenSymbols.every((symbol) => balances[symbol] === "0"))
   ) {
     return (
       <div className="space-y-2 flex flex-col">
@@ -82,6 +93,13 @@ export function BalancesSummary() {
         }
         return null;
       })}
+      {unreadTokens.length > 0 && (
+        <p className="px-4 text-sm text-destructive">
+          {unreadTokens.length > 3
+            ? `The balances of ${unreadTokens.length} tokens could not be loaded.`
+            : `Could not load the balance of ${unreadTokens.join(", ")}.`}
+        </p>
+      )}
     </div>
   );
 }

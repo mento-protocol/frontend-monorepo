@@ -1,2 +1,1 @@
-export { wagmiSsrConfig } from "./config/wagmi-ssr";
-export { cookieToInitialState, deserialize } from "wagmi";
+export { getWagmiInitialState } from "./config/wagmi-initial-state";

@@ -4,11 +4,14 @@ export function isClipboardReadSupported() {
   return !!navigator?.clipboard?.readText;
 }
 
-export async function tryClipboardSet(value: string) {
+/** Returns whether the browser really copied the value. */
+export async function tryClipboardSet(value: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(value);
+    return true;
   } catch (error) {
     logger.error("Failed to set clipboard", error);
+    return false;
   }
 }
 

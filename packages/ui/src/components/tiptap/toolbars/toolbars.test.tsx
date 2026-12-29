@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import type { Editor } from "@tiptap/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -61,6 +67,7 @@ function createEditor(): EditorHarness {
     "setTextAlign",
     "setLink",
     "unsetLink",
+    "extendMarkRange",
   ]) {
     chain[method] = vi.fn(() => chain);
   }
@@ -76,6 +83,7 @@ function createEditor(): EditorHarness {
     can: () => ({ chain: () => chain }),
     chain: () => chain,
     getAttributes: () => ({ href }),
+    state: { selection: { empty: false } },
     on: (event: string, handler: () => void) => handlers.set(event, handler),
     off: (event: string) => handlers.delete(event),
     view: { focus },
@@ -274,6 +282,95 @@ describe("TipTap toolbars", () => {
     expect(harness.chain.unsetLink).toHaveBeenCalled();
 
     harness.setLink("");
+  });
+
+  it("shows the link of the selected text each time the box opens", () => {
+    const harness = createEditor();
+    harness.setLink("");
+    render(
+      <ToolbarProvider editor={harness.editor}>
+        <TooltipProvider>
+          <LinkToolbar />
+        </TooltipProvider>
+      </ToolbarProvider>,
+    );
+    const open = () => {
+      fireEvent.click(screen.getByRole("button", { name: /Link/ }));
+      return screen.getByPlaceholderText<HTMLInputElement>(
+        "https://example.com",
+      );
+    };
+
+    const input = open();
+    fireEvent.change(input, { target: { value: "https://a.example" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    // Other text without a link: the last address must not come back
+    expect(open().value).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: /Link/ }));
+
+    harness.setLink("https://old.example/");
+    expect(open().value).toBe("https://old.example/");
+
+    const select = (href: string) => {
+      harness.setLink(href);
+      act(() => harness.handlers.get("selectionUpdate")?.());
+      return screen.getByPlaceholderText<HTMLInputElement>(
+        "https://example.com",
+      );
+    };
+    expect(select("https://other.example/").value).toBe(
+      "https://other.example/",
+    );
+    expect(select("").value).toBe("");
+
+    // An address typed first is meant for the text selected next
+    fireEvent.change(select(""), { target: { value: "https://b.example" } });
+    expect(select("").value).toBe("https://b.example");
+
+    // A replacement typed for a link stays while the same link is selected
+    fireEvent.change(select("https://old.example/"), {
+      target: { value: "https://new.example" },
+    });
+    expect(select("https://old.example/").value).toBe("https://new.example");
+  });
+
+  it("keeps an e-mail link that is confirmed unchanged", () => {
+    const harness = createEditor();
+    harness.setLink("mailto:gov@mento.org");
+    render(
+      <ToolbarProvider editor={harness.editor}>
+        <TooltipProvider>
+          <LinkToolbar />
+        </TooltipProvider>
+      </ToolbarProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Link/ }));
+    fireEvent.keyDown(screen.getByPlaceholderText("https://example.com"), {
+      key: "Enter",
+    });
+    // Only the selected part of a link changes
+    expect(harness.chain.extendMarkRange).not.toHaveBeenCalled();
+    expect(harness.chain.setLink).toHaveBeenCalledWith({
+      href: "mailto:gov@mento.org",
+    });
+  });
+
+  it("changes the whole link when only the cursor is in it", () => {
+    const harness = createEditor();
+    Object.assign(harness.editor.state.selection, { empty: true });
+    render(
+      <ToolbarProvider editor={harness.editor}>
+        <TooltipProvider>
+          <LinkToolbar />
+        </TooltipProvider>
+      </ToolbarProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Link/ }));
+    fireEvent.keyDown(screen.getByPlaceholderText("https://example.com"), {
+      key: "Enter",
+    });
+    expect(harness.chain.extendMarkRange).toHaveBeenCalledWith("link");
   });
 
   it("closes standalone mobile groups after an item click", () => {
