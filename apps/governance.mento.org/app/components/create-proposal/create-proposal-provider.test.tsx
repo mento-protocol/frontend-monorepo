@@ -4,7 +4,12 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const address = "0x1111111111111111111111111111111111111111";
-const mocks = vi.hoisted(() => ({ createProposal: vi.fn(), code: "" }));
+const mocks = vi.hoisted(() => ({
+  chainId: 42220,
+  createProposal: vi.fn(),
+  code: "",
+  text: "text" as string | null,
+}));
 
 vi.mock("@/contracts/governor", () => ({
   useCreateProposalOnChain: () => ({
@@ -17,14 +22,14 @@ vi.mock("@/governance/use-storage", () => ({
   LocalStorageKeys: { CreateProposal: "draft" },
   useLocalStorage: () => ({
     canUseLocalStorage: true,
-    getItem: (key: string) => (key.endsWith("/code") ? mocks.code : "text"),
+    getItem: (key: string) => (key.endsWith("/code") ? mocks.code : mocks.text),
   }),
 }));
 vi.mock("@mento-protocol/ui", () => ({ toast: {} }));
 vi.mock("@repo/web3", () => ({
   ensureChainId: () => 42220,
   isValidAddress: () => true,
-  useAccount: () => ({ chainId: 42220 }),
+  useAccount: () => ({ chainId: mocks.chainId }),
   useBlockNumber: () => ({}),
   useCurrentChain: () => ({}),
 }));
@@ -41,21 +46,35 @@ import {
 } from "./create-proposal-provider";
 
 function Submit() {
-  const { step, submitProposal } = useCreateProposal();
-  return <button onClick={submitProposal}>step {step}</button>;
+  const { step, setStep, submitProposal } = useCreateProposal();
+  return (
+    <>
+      <button onClick={() => setStep(CreateProposalStep.preview)}>
+        review
+      </button>
+      <button onClick={submitProposal}>step {step}</button>
+    </>
+  );
 }
 
-beforeEach(() => mocks.createProposal.mockReset().mockReturnThis());
+beforeEach(() => {
+  mocks.createProposal.mockReset();
+  Object.assign(mocks, { chainId: 42220, text: "text" });
+});
 afterEach(cleanup);
+
+const Draft = () => (
+  <CreateProposalProvider>
+    <Submit />
+  </CreateProposalProvider>
+);
 
 function submitDraft(data: string) {
   mocks.code = JSON.stringify([{ address, value: 0, data }]);
-  render(
-    <CreateProposalProvider>
-      <Submit />
-    </CreateProposalProvider>,
-  );
-  fireEvent.click(screen.getByRole("button"));
+  const view = render(<Draft />);
+  fireEvent.click(screen.getByText("review"));
+  fireEvent.click(screen.getByText(`step ${CreateProposalStep.preview}`));
+  return view;
 }
 
 describe("submitting a proposal draft", () => {
@@ -74,5 +93,23 @@ describe("submitting a proposal draft", () => {
     expect(
       screen.getByText(`step ${CreateProposalStep.execution}`),
     ).toBeTruthy();
+  });
+
+  it("does not sign a draft without a title and description", () => {
+    mocks.text = null;
+    submitDraft("0x1234");
+    expect(mocks.createProposal).not.toHaveBeenCalled();
+    expect(screen.getByText(`step ${CreateProposalStep.content}`)).toBeTruthy();
+  });
+
+  it("closes the signing dialog when another network's draft is loaded", () => {
+    const { rerender } = submitDraft("0x1234");
+    expect(screen.getByText("signing dialog")).toBeTruthy();
+
+    mocks.chainId = 11142220;
+    rerender(<Draft />);
+
+    expect(screen.queryByText("signing dialog")).toBeNull();
+    expect(screen.getByText(`step ${CreateProposalStep.content}`)).toBeTruthy();
   });
 });

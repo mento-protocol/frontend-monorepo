@@ -1,5 +1,5 @@
 import { isValidAddress } from "@repo/web3";
-import type { Hex } from "viem";
+import { type Hex, maxUint256 } from "viem";
 
 /** Whole bytes only: an odd digit would silently shift or pad the call data. */
 const CALL_DATA = /^0x(?:[0-9a-fA-F]{2})*$/;
@@ -70,7 +70,9 @@ export function validateExecutionCode(code: string): string | null {
     if (
       typeof tx.value === "number"
         ? !EXACT_NUMBER.test(String(tx.value))
-        : typeof tx.value !== "string" || !WHOLE_NUMBER.test(tx.value)
+        : typeof tx.value !== "string" ||
+          !WHOLE_NUMBER.test(tx.value) ||
+          BigInt(tx.value) > maxUint256
     ) {
       return `${name} has an invalid value. Must be a whole number in wei`;
     }

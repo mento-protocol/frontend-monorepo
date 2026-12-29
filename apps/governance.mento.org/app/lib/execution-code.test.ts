@@ -48,7 +48,7 @@ describe("validateExecutionCode", () => {
     expect(validateExecutionCode(typed)).toMatch(/without escapes/);
   });
 
-  it.each(["1.5", "1 CELO", "", null, true, [5], { toString: null }])(
+  it.each(["1.5", "1 CELO", "", `1${"0".repeat(78)}`, null, true, [5], {}])(
     "refuses value %j",
     (value) => {
       expect(validateExecutionCode(code({ value }))).toMatch(/invalid value/);

@@ -129,9 +129,16 @@ export const CreateProposalProvider = ({
   );
 
   const submitProposal = useCallback(() => {
-    // Switching networks loads that network's draft without leaving the review
-    if (validateExecutionCode(newProposal.code)) {
-      setStep(CreateProposalStep.execution);
+    // Retry comes here too, so check what is about to be signed
+    const isIncomplete =
+      !newProposal.title.trim() || !newProposal.description.trim();
+    if (isIncomplete || validateExecutionCode(newProposal.code)) {
+      setTxDialogOpen(false);
+      setStep(
+        isIncomplete
+          ? CreateProposalStep.content
+          : CreateProposalStep.execution,
+      );
       return;
     }
 
@@ -298,6 +305,9 @@ export const CreateProposalProvider = ({
   useEffect(() => {
     if (creationState === "ready") {
       setCreationState("mounting");
+      // This loads the other network's draft, which the author has not reviewed
+      setTxDialogOpen(false);
+      setStep(CreateProposalStep.content);
     }
     // Only update on chainID change, otherwise we will end up in an infinite loop
     // eslint-disable-next-line react-hooks/exhaustive-deps
