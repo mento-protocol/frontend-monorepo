@@ -145,9 +145,11 @@ export const VoteCardContent = ({
   const isRejected = proposalState === ProposalState.Defeated;
   const isCanceled = proposalState === ProposalState.Canceled;
   // A proposal that more power supported than opposed can only fail on quorum
+  // An approved proposal met it, even if the tally does not show that yet
   const isQuorumMissed =
-    hasQuorum === false ||
-    (hasQuorum === undefined && isRejected && forVotes > againstVotes);
+    !isApproved &&
+    (hasQuorum === false ||
+      (hasQuorum === undefined && isRejected && forVotes > againstVotes));
   const isAbstained =
     hasQuorum === true && abstainVotes > forVotes + againstVotes;
 
@@ -265,7 +267,7 @@ export const VoteCardContent = ({
             <>
               While quorum was met, most of the voting power abstained.
               <br />
-              As a result, the proposal did not receive enough support to pass.
+              The proposal did not pass, because YES did not outweigh NO.
             </>
           );
         }

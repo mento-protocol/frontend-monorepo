@@ -183,6 +183,8 @@ describe("VoteCardContent", () => {
     );
     expect(screen.getByText("Majority Abstained")).toBeTruthy();
     expect(screen.getByText(/most of the voting power abstained/)).toBeTruthy();
+    // Abstaining defeats nothing in this governor
+    expect(screen.getByText(/YES did not outweigh NO/)).toBeTruthy();
     rerender(
       <VoteCardContent
         {...base}
@@ -244,11 +246,13 @@ describe("VoteCardContent", () => {
   });
 
   it.each([
-    ProposalState.Succeeded,
-    ProposalState.Queued,
-    ProposalState.Executed,
-  ])("knows that a %s proposal met its quorum", (proposalState) => {
-    renderCard({ proposalState, isVotingOpen: false, hasQuorum: undefined });
+    [ProposalState.Succeeded, undefined],
+    [ProposalState.Queued, undefined],
+    [ProposalState.Executed, undefined],
+    // The state comes from the chain, the votes from an index that may lag
+    [ProposalState.Succeeded, false],
+  ])("knows that a %s proposal met its quorum (%s)", (state, hasQuorum) => {
+    renderCard({ proposalState: state, isVotingOpen: false, hasQuorum });
     expect(screen.getByText("Quorum met")).toBeTruthy();
   });
 
@@ -313,9 +317,12 @@ describe("VoteCardContent", () => {
       activeTransactionError: { label: "Queue failed", message: "Try again" },
     });
     expect(screen.getByText("Executable in:")).toBeTruthy();
-    expect(screen.getByText("Quorum not yet met")).toBeTruthy();
+    // A queued proposal has met it, whatever an older tally says
+    expect(screen.getByText("Quorum met")).toBeTruthy();
     expect(screen.getByTestId("totalVotesLabel")).toBeTruthy();
     expect(screen.getByText("Queue failed")).toBeTruthy();
+    rerender(<VoteCardContent {...base} hasQuorum={false} />);
+    expect(screen.getByText("Quorum not yet met")).toBeTruthy();
     rerender(<VoteCardContent {...base} recordedVoteSupport={2} hasVoted />);
     expect(screen.getByText("Quorum met")).toBeTruthy();
     rerender(
