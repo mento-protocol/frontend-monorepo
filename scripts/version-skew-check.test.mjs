@@ -768,6 +768,31 @@ test("skips range-scoped overrides proven not to match the catalog", () => {
   assert(exitCode === 0, `expected exit 0, got ${exitCode}\n${stdout}`);
 });
 
+for (const [catalogRange, selector] of [
+  ["^4.4.3", "<5.0.0"],
+  ["^4.4.3", "<=5.0.0"],
+  ["^4.4.3", "< 6.0.0"],
+  ["4.4.3", "<4.4.4"],
+]) {
+  test(`fails when zod@${selector} covers the catalog version ${catalogRange}`, () => {
+    const { exitCode, stderr } = run(
+      `packages:\n  - app\n\ncatalog:\n  zod: ${catalogRange}\n`,
+      {
+        "package.json": {
+          name: "root",
+          pnpm: { overrides: { [`zod@${selector}`]: "3.0.0" } },
+        },
+        "app/package.json": { name: "app", dependencies: { zod: "catalog:" } },
+      },
+    );
+    assert(exitCode !== 0, `expected non-zero exit, got ${exitCode}`);
+    assert(
+      stderr.includes(`pnpm.overrides.zod@${selector}`),
+      `stderr: ${stderr}`,
+    );
+  });
+}
+
 test("accepts override values that reference cataloged root dependencies", () => {
   const { exitCode, stdout } = run(
     `packages:\n  - app\n\ncatalog:\n  zod: ^4.4.3\n`,
