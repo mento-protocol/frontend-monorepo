@@ -12,9 +12,8 @@ afterEach(() => {
   toastError.mockReset();
 });
 
-/** Changes the field the way a browser does, including how the text got in. */
-function inputAs(inputType: string, input: HTMLElement, value: string) {
-  fireEvent.input(input, { target: { value }, inputType });
+function paste(input: HTMLElement, text: string) {
+  fireEvent.paste(input, { clipboardData: { getData: () => text } });
 }
 
 describe("CoinInput", () => {
@@ -130,41 +129,84 @@ describe("CoinInput", () => {
     ["1.234,56", "1234.56"],
     ["1,234,567", "1234567"],
     [" 1234.5 ", "1234.5"],
+    [",5", "0.5"],
   ])("reads pasted %s as %s", (pasted, amount) => {
     const onChange = vi.fn();
     render(<CoinInput aria-label="Amount" onChange={onChange} />);
 
-    inputAs("insertFromPaste", screen.getByLabelText("Amount"), pasted);
+    paste(screen.getByLabelText("Amount"), pasted);
 
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange.mock.calls[0]?.[0].target.value).toBe(amount);
   });
 
-  it.each(["insertFromPaste", "insertFromDrop"])(
-    "does not guess what 1,234 means after %s and says so",
-    (inputType) => {
-      vi.useFakeTimers();
-      const onChange = vi.fn();
-      render(<CoinInput aria-label="Amount" value="7" onChange={onChange} />);
-      const input = screen.getByLabelText<HTMLInputElement>("Amount");
+  it("shows the amount it reported, also in an uncontrolled field", () => {
+    render(<CoinInput aria-label="Amount" defaultValue="" />);
+    const input = screen.getByLabelText<HTMLInputElement>("Amount");
 
-      inputAs(inputType, input, "1,234");
-      vi.runAllTimers();
+    paste(input, "1.234,56");
 
-      expect(onChange).not.toHaveBeenCalled();
-      expect(input.value).toBe("7");
-      expect(toastError).toHaveBeenCalledWith(
-        expect.stringContaining("could mean 1234 or 1.234"),
-        expect.anything(),
-      );
-    },
-  );
+    expect(input.value).toBe("1234.56");
+  });
+
+  it.each(["1,234", "1.234"])("does not guess what pasted %s means", (text) => {
+    const onChange = vi.fn();
+    render(
+      <CoinInput aria-label="Amount" defaultValue="7" onChange={onChange} />,
+    );
+    const input = screen.getByLabelText<HTMLInputElement>("Amount");
+
+    paste(input, text);
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input.value).toBe("7");
+    expect(toastError).toHaveBeenCalledWith(
+      expect.stringContaining("could mean 1234 or 1.234"),
+      expect.anything(),
+    );
+  });
+
+  it("does not take a typed decimal point for a pasted separator", () => {
+    vi.useFakeTimers();
+    const onChange = vi.fn();
+    render(<CoinInput aria-label="Amount" value="1.234" onChange={onChange} />);
+    const input = screen.getByLabelText<HTMLInputElement>("Amount");
+    input.setSelectionRange(5, 5);
+
+    paste(input, ".567");
+    vi.runAllTimers();
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input.value).toBe("1.234");
+  });
+
+  it.each([
+    ["insertFromDrop", undefined],
+    // What some phone keyboards send for a paste from their clipboard
+    ["insertText", "1,234"],
+  ])("does not guess what 1,234 means after %s", (inputType, data) => {
+    vi.useFakeTimers();
+    const onChange = vi.fn();
+    render(<CoinInput aria-label="Amount" value="7" onChange={onChange} />);
+    const input = screen.getByLabelText<HTMLInputElement>("Amount");
+
+    fireEvent.input(input, { target: { value: "1,234" }, inputType, data });
+    vi.runAllTimers();
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input.value).toBe("7");
+    expect(toastError).toHaveBeenCalledOnce();
+  });
 
   it("still reads a typed comma as the decimal separator", () => {
     const onChange = vi.fn();
     render(<CoinInput aria-label="Amount" onChange={onChange} />);
 
-    inputAs("insertText", screen.getByLabelText("Amount"), "1,234");
+    fireEvent.input(screen.getByLabelText("Amount"), {
+      target: { value: "1,234" },
+      inputType: "insertText",
+      data: "4",
+    });
 
     expect(onChange.mock.calls[0]?.[0].target.value).toBe("1.234");
     expect(toastError).not.toHaveBeenCalled();
@@ -175,8 +217,11 @@ describe("CoinInput", () => {
     render(<CoinInput aria-label="Amount" defaultValue="5" />);
     const input = screen.getByLabelText<HTMLInputElement>("Amount");
 
-    fireEvent.paste(input);
-    inputAs("insertFromPaste", input, "1,234");
+    fireEvent.drop(input);
+    fireEvent.input(input, {
+      target: { value: "1,234" },
+      inputType: "insertFromDrop",
+    });
     vi.runAllTimers();
 
     expect(input.value).toBe("5");

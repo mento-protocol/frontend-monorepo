@@ -12,8 +12,8 @@ describe("parsePastedAmount", () => {
     ["0.123", "0.123"],
     ["1234,567", "1234.567"],
     ["1.2345", "1.2345"],
-    [",5", "0.5"],
-    [".123", "0.123"],
+    [",5", ".5"],
+    [".123", ".123"],
     // Both separators: the last one is the decimal separator
     ["1,234.56", "1234.56"],
     ["1.234,56", "1234.56"],
@@ -62,6 +62,8 @@ describe("parsePastedAmount", () => {
     "-5",
     "0x10",
     "10%",
+    "1\t234",
+    "100\n200",
   ])("refuses %s", (text) => {
     expect(parsePastedAmount(text)).toEqual({ status: "invalid" });
   });

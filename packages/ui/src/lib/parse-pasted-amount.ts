@@ -9,10 +9,11 @@ const SINGLE_SEPARATOR = /^(\d*)[.,]?(\d*)$/;
 /**
  * Digits in groups of three, with the same separator throughout, then
  * optionally a different separator and decimals: `1,234,567.89`,
- * `1.234.567,89`, `1 234 567,89`, `1'234'567.89`.
+ * `1.234.567,89`, `1 234 567,89`, `1'234'567.89`. A tab or a line break is not
+ * a separator: it stands between two spreadsheet cells.
  */
 const GROUPED =
-  /^([1-9]\d{0,2}(?:([.,\s'’])\d{3})(?:\2\d{3})*)(?:([.,])(\d*))?$/;
+  /^([1-9]\d{0,2}(?:([.,'’ \u00a0\u2009\u202f])\d{3})(?:\2\d{3})*)(?:([.,])(\d*))?$/;
 
 /**
  * Reads an amount that arrived as a whole, for example from the clipboard, and
@@ -39,7 +40,7 @@ export function parsePastedAmount(text: string): PastedAmount {
         readings: [`${whole}${decimals}`, `${whole}.${decimals}`],
       };
     }
-    return { status: "ok", value: `${whole || "0"}.${decimals}` };
+    return { status: "ok", value: `${whole}.${decimals}` };
   }
 
   const grouped = GROUPED.exec(amount);

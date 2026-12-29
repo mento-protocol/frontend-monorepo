@@ -1,21 +1,65 @@
 import * as React from "react";
 import { toast } from "sonner";
 
-import { parsePastedAmount } from "@/lib/parse-pasted-amount.js";
+import {
+  type PastedAmount,
+  parsePastedAmount,
+} from "@/lib/parse-pasted-amount.js";
 import { cn } from "@/lib/utils.js";
 
 const AMOUNT_TOAST_ID = "coin-input-amount";
 
 /**
  * True when the browser says the user is typing, deleting or undoing. Anything
- * else (paste, drop, autofill) puts a whole amount into the field at once, in
- * whatever number style its source used.
+ * else (drop, autofill) puts a whole amount into the field at once, in whatever
+ * number style its source used. Some phone keyboards also report a paste from
+ * their own clipboard as typed text, but with several characters at once.
  */
 function isKeystroke(event: Event): boolean {
-  const inputType = (event as InputEvent).inputType ?? "";
+  const { inputType = "", data } = event as InputEvent;
+  if (inputType === "insertText" && data && data.length > 1) {
+    const pasted = parsePastedAmount(data);
+    return pasted.status === "ok" && pasted.value === data.replace(",", ".");
+  }
   return /^(insertText|insertCompositionText|delete|history)/.test(inputType);
 }
 
+function refuseAmount(
+  text: string,
+  refusal: Exclude<PastedAmount, { status: "ok" }>,
+) {
+  toast.error(
+    refusal.status === "ambiguous"
+      ? `"${text.trim()}" could mean ${refusal.readings[0]} or ${refusal.readings[1]}. Please type the amount.`
+      : "That is not a plain number. Please type the amount.",
+    { id: AMOUNT_TOAST_ID },
+  );
+}
+
+/** Replaces the selection as if the user had typed `text`. */
+function typeText(input: HTMLInputElement, text: string) {
+  // Deprecated, but the only way that keeps the browser's undo history
+  if (document.execCommand?.("insertText", false, text)) return;
+
+  input.setRangeText(
+    text,
+    input.selectionStart ?? input.value.length,
+    input.selectionEnd ?? input.value.length,
+    "end",
+  );
+  input.dispatchEvent(
+    new InputEvent("input", {
+      bubbles: true,
+      data: text,
+      inputType: "insertText",
+    }),
+  );
+}
+
+/**
+ * Amount field. Pasted text that cannot be read for certain is refused with a
+ * toast, so the app has to render `Toaster` for the user to see why.
+ */
 function CoinInput({
   className,
   type = "text",
@@ -63,12 +107,7 @@ function CoinInput({
       const pasted = parsePastedAmount(currentValue);
       if (pasted.status !== "ok") {
         restorePreviousValue(e);
-        toast.error(
-          pasted.status === "ambiguous"
-            ? `"${currentValue.trim()}" could mean ${pasted.readings[0]} or ${pasted.readings[1]}. Please type the amount.`
-            : "That is not a plain number. Please type the amount.",
-          { id: AMOUNT_TOAST_ID },
-        );
+        refuseAmount(currentValue, pasted);
         return;
       }
       if (pasted.value !== currentValue) {
@@ -115,6 +154,19 @@ function CoinInput({
     } else {
       restorePreviousValue(e);
     }
+  };
+
+  // Read the pasted text before it joins the text in the field. Afterwards a
+  // decimal point that was typed looks the same as a pasted separator.
+  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const text = e.clipboardData?.getData("text");
+    if (!text) return;
+
+    e.preventDefault();
+    rememberValue(e);
+    const pasted = parsePastedAmount(text);
+    if (pasted.status === "ok") typeText(e.currentTarget, pasted.value);
+    else refuseAmount(text, pasted);
   };
 
   // Add keydown handler to prevent entering invalid characters
@@ -180,8 +232,8 @@ function CoinInput({
       )}
       onChange={handleChange}
       onKeyDownCapture={rememberValue}
-      onPasteCapture={rememberValue}
       onDropCapture={rememberValue}
+      onPaste={handlePaste}
       onKeyDown={handleKeyDown}
       inputMode="decimal"
       {...props}
