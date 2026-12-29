@@ -265,7 +265,9 @@ test("materialization selects only declared vercel-pull values", () => {
     NEXT_PUBLIC_GRAPH_API_KEY: "graph-key",
   });
   const serialized = serializeVercelPulledEnvironment(selected);
-  assert.deepEqual(parseVercelPulledEnvironment(serialized), selected);
+  // Newer Node versions parse env files into an object without a prototype, which strict
+  // deepEqual tells apart from a plain object. Compare a plain copy.
+  assert.deepEqual({ ...parseVercelPulledEnvironment(serialized) }, selected);
   assert.doesNotMatch(serialized, new RegExp(sensitiveSentinel));
   assert.doesNotMatch(serialized, new RegExp(unknownSentinel));
 });
@@ -278,7 +280,7 @@ test("canonical materialization round-trips special characters or rejects safely
     SINGLE_QUOTE: "value with 'single quote' and spaces",
   };
   const serialized = serializeVercelPulledEnvironment(values);
-  assert.deepEqual(parseVercelPulledEnvironment(serialized), values);
+  assert.deepEqual({ ...parseVercelPulledEnvironment(serialized) }, values);
   assert.equal(serialized, serializeVercelPulledEnvironment({ ...values }));
 
   for (const [name, value] of [
