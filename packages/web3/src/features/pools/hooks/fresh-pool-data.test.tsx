@@ -228,6 +228,7 @@ describe("pool data after the chain has moved on", () => {
     await waitFor(() => expect(result.current.data?.isPreliminary).toBe(true));
     expect(result.current.data?.token0.amount).toBe(10);
     expect(result.current.data?.poolSharePercent).toBe(10);
+    expect(result.current.data?.lpBalance).toBe(10n * ONE);
 
     // Asked again without anyone's help
     nodeBlock = undefined;
@@ -254,7 +255,8 @@ describe("pool data after the chain has moved on", () => {
     vi.useRealTimers();
   });
 
-  it("does not hide a first deposit that the node has not seen", async () => {
+  it("recovers when the node has not seen a first deposit", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -262,5 +264,10 @@ describe("pool data after the chain has moved on", () => {
     blocks[0]!.balance = 0n;
     const { result } = renderPosition(pool, queryClient);
     await waitFor(() => expect(result.current.isError).toBe(true));
+
+    blocks.push({ ...chain });
+    await vi.advanceTimersByTimeAsync(5_000);
+    await waitFor(() => expect(result.current.data?.token0.amount).toBe(10));
+    vi.useRealTimers();
   });
 });

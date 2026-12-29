@@ -92,8 +92,8 @@ vi.mock("@repo/web3", () => ({
     displayReserve1: pool.reserves.token1,
   }),
   useExplorerUrl: (chainId: number) => `https://explorer/${chainId}`,
-  useUserPosition: () => ({
-    data: mocks.position,
+  useUserPosition: ({ lpBalance }: { lpBalance?: bigint }) => ({
+    data: mocks.position && { lpBalance, ...mocks.position },
     errorUpdateCount: mocks.positionErrors,
   }),
 }));
@@ -238,12 +238,13 @@ describe("LiquidityPanel", () => {
 
   it("opens removal for an LP holder and shows the position", () => {
     mocks.balance = 10n;
-    mocks.position = { share: 1 };
+    // The card shows the balance that its amounts were calculated from
+    mocks.position = { share: 1, lpBalance: 7n };
     render(
       <LiquidityPanel pool={makePool()} mode="manage" onClose={vi.fn()} />,
     );
     expect(screen.getByText("remove form")).toBeTruthy();
-    expect(screen.getByText("position 10")).toBeTruthy();
+    expect(screen.getByText("position 7")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Add Liquidity" }));
     expect(screen.getByText(/add form/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Remove Liquidity" }));

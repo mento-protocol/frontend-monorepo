@@ -372,7 +372,7 @@ export function LiquidityPanel({
         <UserPositionCard
           pool={pool}
           position={position}
-          lpBalance={effectiveLpBalance}
+          lpBalance={position.lpBalance}
         />
       )}
 

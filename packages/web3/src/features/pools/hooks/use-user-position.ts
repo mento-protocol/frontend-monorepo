@@ -18,6 +18,8 @@ const POSITION_RETRY_INTERVAL = 5_000;
 export interface UserPosition {
   /** Prices are missing for now, or the block is older than the balance */
   isPreliminary: boolean;
+  /** The balance that the amounts and the share belong to */
+  lpBalance: bigint;
   poolSharePercent: number;
   totalUsdValue: number | null;
   token0: {
@@ -165,6 +167,7 @@ export function useUserPosition({
 
       return {
         isPreliminary: isPending || balanceAtBlock !== lpBalance,
+        lpBalance: balanceAtBlock,
         poolSharePercent,
         totalUsdValue,
         token0: {
