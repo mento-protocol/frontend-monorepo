@@ -62,6 +62,7 @@ describe("parsePastedAmount", () => {
     "-5",
     "0x10",
     "10%",
+    "1".repeat(101),
     "1\t234",
     "100\n200",
   ])("refuses %s", (text) => {

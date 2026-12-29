@@ -156,25 +156,32 @@ function CoinInput({
     }
   };
 
-  // Read the pasted text before it joins the text in the field. Afterwards a
-  // decimal point that was typed looks the same as a pasted separator.
-  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+  // Read pasted or dropped text before it joins the text in the field.
+  // Afterwards a decimal point that was typed looks the same as a separator.
+  const insertAmount = (
+    e: React.SyntheticEvent<HTMLInputElement>,
+    text: string | undefined,
+    { replaceAll }: { replaceAll: boolean },
+  ) => {
     const input = e.currentTarget;
-    const text = e.clipboardData?.getData("text");
     if (input.readOnly || !text) return;
 
     rememberValue(e);
-    const pasted = parsePastedAmount(text);
-    if (pasted.status !== "ok") {
+    const amount = parsePastedAmount(text);
+    if (amount.status !== "ok") {
       e.preventDefault();
-      refuseAmount(text, pasted);
+      refuseAmount(text, amount);
       return;
     }
     // A number input reports no caret, so the text cannot be put in its place.
-    // The browser pastes there itself.
+    // The browser inserts it there itself.
     if (input.selectionStart === null) return;
     e.preventDefault();
-    typeText(input, pasted.value);
+    if (replaceAll) {
+      input.focus();
+      input.select();
+    }
+    typeText(input, amount.value);
   };
 
   // Add keydown handler to prevent entering invalid characters
@@ -240,8 +247,13 @@ function CoinInput({
       )}
       onChange={handleChange}
       onKeyDownCapture={rememberValue}
-      onDropCapture={rememberValue}
-      onPaste={handlePaste}
+      onPaste={(e) =>
+        insertAmount(e, e.clipboardData?.getData("text"), { replaceAll: false })
+      }
+      // The caret does not follow the pointer, so a dropped amount replaces all
+      onDrop={(e) =>
+        insertAmount(e, e.dataTransfer?.getData("text"), { replaceAll: true })
+      }
       onKeyDown={handleKeyDown}
       inputMode="decimal"
       {...props}

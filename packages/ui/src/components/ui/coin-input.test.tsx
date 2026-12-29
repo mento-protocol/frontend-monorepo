@@ -166,6 +166,20 @@ describe("CoinInput", () => {
     );
   });
 
+  it.each([
+    [".567", ".567"],
+    ["1,234.56", "1234.56"],
+    // Unclear, so the amount stays
+    ["1,234", "1.234"],
+  ])("shows the right amount after %s is dropped on 1.234", (text, value) => {
+    render(<CoinInput aria-label="Amount" defaultValue="1.234" />);
+    const input = screen.getByLabelText<HTMLInputElement>("Amount");
+
+    fireEvent.drop(input, { dataTransfer: { getData: () => text } });
+
+    expect(input.value).toBe(value);
+  });
+
   it("leaves a read-only field alone", () => {
     const onChange = vi.fn();
     render(
@@ -243,7 +257,7 @@ describe("CoinInput", () => {
     render(<CoinInput aria-label="Amount" defaultValue="5" />);
     const input = screen.getByLabelText<HTMLInputElement>("Amount");
 
-    fireEvent.drop(input);
+    fireEvent.keyDown(input, { key: "Tab" });
     fireEvent.input(input, {
       target: { value: "1,234" },
       inputType: "insertFromDrop",

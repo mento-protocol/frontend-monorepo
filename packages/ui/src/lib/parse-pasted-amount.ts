@@ -3,8 +3,10 @@ export type PastedAmount =
   | { status: "ambiguous"; readings: [string, string] }
   | { status: "invalid" };
 
+const MAX_LENGTH = 100;
+
 /** One dot or comma at most, so the only question is what it means. */
-const SINGLE_SEPARATOR = /^(\d*)[.,]?(\d*)$/;
+const SINGLE_SEPARATOR = /^(\d*)(?:[.,](\d*))?$/;
 
 /**
  * Digits in groups of three, with the same separator throughout, then
@@ -24,6 +26,8 @@ const GROUPED =
  * guessed. Text with letters or symbols is invalid: `5K` is not 5.
  */
 export function parsePastedAmount(text: string): PastedAmount {
+  // Longer than any amount: do not spend time on it
+  if (text.length > MAX_LENGTH) return { status: "invalid" };
   const amount = text.trim();
 
   const single = SINGLE_SEPARATOR.exec(amount);
