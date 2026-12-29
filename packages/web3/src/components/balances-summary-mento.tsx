@@ -15,14 +15,6 @@ export function BalancesSummaryMento() {
           maximumFractionDigits: 3,
         });
 
-  if (isBalanceError) {
-    return (
-      <p className="px-2 py-3 text-sm text-destructive">
-        Your balances could not be loaded.
-      </p>
-    );
-  }
-
   return (
     <div className="flex w-full flex-col">
       <div
@@ -35,7 +27,9 @@ export function BalancesSummaryMento() {
           <span>{mentoBalance.symbol}</span>
         </div>
         <div className="font-medium flex flex-row items-center justify-center">
-          {NumbersService.parseNumericValue(mentoBalance.formatted, 1)}
+          {isBalanceError
+            ? "Unavailable"
+            : NumbersService.parseNumericValue(mentoBalance.formatted, 1)}
         </div>
       </div>
       <hr className="mx-auto w-[calc(100%_-_32px)] border-border" />
@@ -49,7 +43,7 @@ export function BalancesSummaryMento() {
           <span>{veMentoBalance.symbol}</span>
         </div>
         <div className="font-medium flex flex-row items-center justify-center">
-          {totalVotingPower}
+          {isBalanceError ? "Unavailable" : totalVotingPower}
         </div>
       </div>
     </div>
