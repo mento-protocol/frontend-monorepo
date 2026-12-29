@@ -41,7 +41,11 @@ type PoolState = { reserve: bigint; totalSupply: bigint };
 /** Every past state of the pool contract, by block number. */
 let blocks: PoolState[];
 /** The pool contract now, whose state the tests change between two reads. */
-const chain = { reserve: 0n, totalSupply: 0n, pricingFails: false };
+const chain = {
+  reserve: 0n,
+  totalSupply: 0n,
+  failing: undefined as "all" | "oracle" | undefined,
+};
 
 function read(functionName: string, state: PoolState = chain): unknown {
   switch (functionName) {
@@ -64,7 +68,7 @@ function read(functionName: string, state: PoolState = chain): unknown {
 beforeEach(() => {
   chain.reserve = 100n * ONE;
   chain.totalSupply = 100n * ONE;
-  chain.pricingFails = false;
+  chain.failing = undefined;
 
   let cachedBlock: number | undefined;
   blocks = [{ ...chain }];
@@ -88,11 +92,12 @@ beforeEach(() => {
     }: {
       contracts: Array<{ functionName: string }>;
     }) =>
-      contracts.map(({ functionName }) => ({
-        ...(chain.pricingFails && { error: new Error("RPC down") }),
-        status: chain.pricingFails ? "failure" : "success",
-        result: read(functionName),
-      })),
+      contracts.map(({ functionName }) =>
+        chain.failing === "all" ||
+        (chain.failing === "oracle" && functionName === "getRebalancingState")
+          ? { status: "failure", error: new Error("RPC down") }
+          : { status: "success", result: read(functionName) },
+      ),
   };
   mocks.getPublicClient.mockReturnValue(publicClient);
 
@@ -152,21 +157,24 @@ describe("pool data after the chain has moved on", () => {
     expect(result.current.data?.poolSharePercent).toBe(82);
   });
 
-  it("shows a position's amounts when its prices cannot be read", async () => {
+  it.each([
+    ["every price read fails", "all"],
+    ["only the oracle read fails", "oracle"],
+  ] as const)("shows a position's amounts when %s", async (_case, failing) => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
     const [pool] = await fetchPoolsList(42220, queryClient);
-    chain.pricingFails = true;
+    chain.failing = failing;
     const { result } = renderPosition(pool, queryClient);
 
     await waitFor(() => expect(result.current.data?.token0.amount).toBe(10));
-    expect(result.current.data?.priceReadFailed).toBe(true);
+    expect(result.current.data?.isPricePending).toBe(true);
 
-    chain.pricingFails = false;
+    chain.failing = undefined;
     await result.current.refetch();
     await waitFor(() =>
-      expect(result.current.data?.priceReadFailed).toBe(false),
+      expect(result.current.data?.isPricePending).toBe(false),
     );
   });
 });

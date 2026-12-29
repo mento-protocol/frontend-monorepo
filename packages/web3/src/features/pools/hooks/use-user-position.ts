@@ -15,8 +15,8 @@ import {
 const PRICE_RETRY_INTERVAL = 10_000;
 
 export interface UserPosition {
-  /** The dollar values are missing because reading the prices failed */
-  priceReadFailed: boolean;
+  /** The dollar values are missing for now and worth reading again */
+  isPricePending: boolean;
   poolSharePercent: number;
   totalUsdValue: number | null;
   token0: {
@@ -31,13 +31,17 @@ export interface UserPosition {
   };
 }
 
-/** Oracle prices, which only FPMM pools have */
+/**
+ * Oracle prices, which only FPMM pools have. The SDK reports a failed oracle
+ * read the same way as a closed market, so both are worth another try.
+ */
 async function getTokenPrices(sdk: Mento, pool: PoolDisplay, chainId: ChainId) {
   const freshPools = createFreshPoolService(sdk, chainId);
   const details = await freshPools.getPoolDetails(pool.poolAddr);
-  if (details.poolType !== "FPMM" || !details.pricing) return null;
+  if (details.poolType !== "FPMM") return { prices: null, isPending: false };
+  if (!details.pricing) return { prices: null, isPending: true };
 
-  return getUsdTokenPrices({
+  const prices = await getUsdTokenPrices({
     token0Address: details.token0,
     token1Address: details.token1,
     oraclePrice: details.pricing.oraclePrice,
@@ -47,6 +51,7 @@ async function getTokenPrices(sdk: Mento, pool: PoolDisplay, chainId: ChainId) {
       chainId,
     ),
   });
+  return { prices, isPending: false };
 }
 
 interface UseUserPositionParams {
@@ -84,30 +89,29 @@ export function useUserPosition({
       // to four seconds ago, which can lie before the user's own deposit.
       const poolAddress = pool.poolAddr as Address;
       const blockNumber = await publicClient.getBlockNumber({ cacheTime: 0 });
-      let priceReadFailed = false;
-      const [[reserve0, reserve1], totalSupply, prices] = await Promise.all([
-        publicClient.readContract({
-          address: poolAddress,
-          abi: FPMM_ABI,
-          functionName: "getReserves",
-          blockNumber,
-        }) as Promise<readonly [bigint, bigint, bigint]>,
-        publicClient.readContract({
-          address: poolAddress,
-          abi: erc20Abi,
-          functionName: "totalSupply",
-          blockNumber,
-        }),
-        // The amounts are worth showing without their dollar value
-        getTokenPrices(sdk, pool, resolvedChainId).catch((error) => {
-          priceReadFailed = true;
-          logger.warn(
-            `[useUserPosition] No prices for ${pool.poolAddr}:`,
-            error,
-          );
-          return null;
-        }),
-      ]);
+      const [[reserve0, reserve1], totalSupply, { prices, isPending }] =
+        await Promise.all([
+          publicClient.readContract({
+            address: poolAddress,
+            abi: FPMM_ABI,
+            functionName: "getReserves",
+            blockNumber,
+          }) as Promise<readonly [bigint, bigint, bigint]>,
+          publicClient.readContract({
+            address: poolAddress,
+            abi: erc20Abi,
+            functionName: "totalSupply",
+            blockNumber,
+          }),
+          // The amounts are worth showing without their dollar value
+          getTokenPrices(sdk, pool, resolvedChainId).catch((error) => {
+            logger.warn(
+              `[useUserPosition] No prices for ${pool.poolAddr}:`,
+              error,
+            );
+            return { prices: null, isPending: true };
+          }),
+        ]);
 
       // The node that answered has not seen the user's deposit yet: try again
       if (lpBalance > totalSupply) {
@@ -143,7 +147,7 @@ export function useUserPosition({
           : null;
 
       return {
-        priceReadFailed,
+        isPricePending: isPending,
         poolSharePercent,
         totalUsdValue,
         token0: {
@@ -161,7 +165,7 @@ export function useUserPosition({
     enabled: enabled && hasBalance,
     // Amounts without prices count as a result, so nothing else retries them
     refetchInterval: ({ state }) =>
-      state.data?.priceReadFailed ? PRICE_RETRY_INTERVAL : false,
+      state.data?.isPricePending ? PRICE_RETRY_INTERVAL : false,
     staleTime: 10_000,
     gcTime: 30_000,
   });
