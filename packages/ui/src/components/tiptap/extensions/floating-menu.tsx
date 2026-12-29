@@ -493,7 +493,7 @@ export function TipTapFloatingMenu({ editor }: { editor: Editor }) {
     >
       {/* Focus stays in the editor, so say which item Enter would run */}
       <div role="status" className="sr-only">
-        {flatFilteredItems[selectedIndex]?.title}
+        {flatFilteredItems[Math.max(selectedIndex, 0)]?.title}
       </div>
       <Command
         role="listbox"

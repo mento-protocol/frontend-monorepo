@@ -33,7 +33,13 @@ const LinkToolbar = React.forwardRef<HTMLButtonElement, ButtonProps>(
       e.preventDefault();
       const url = getUrlFromString(link);
       if (url) {
-        editor?.chain().focus().setLink({ href: url }).run();
+        // With only the cursor in a link, change that whole link
+        editor
+          ?.chain()
+          .focus()
+          .extendMarkRange("link")
+          .setLink({ href: url })
+          .run();
       }
       setOpen(false);
     };

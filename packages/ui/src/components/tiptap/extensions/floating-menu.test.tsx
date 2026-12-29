@@ -193,6 +193,8 @@ describe("TipTapFloatingMenu", () => {
     render(<TipTapFloatingMenu editor={harness.editor} />);
     harness.editorElement.focus();
 
+    // Enter runs the first item before anything is highlighted
+    expect(screen.getByRole("status").textContent).toBe("Text");
     for (const text of ["/h", "/head", "/bul"]) {
       harness.setText(text);
       updateEditor(harness);

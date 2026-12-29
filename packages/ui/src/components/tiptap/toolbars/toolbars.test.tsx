@@ -67,6 +67,7 @@ function createEditor(): EditorHarness {
     "setTextAlign",
     "setLink",
     "unsetLink",
+    "extendMarkRange",
   ]) {
     chain[method] = vi.fn(() => chain);
   }
@@ -331,6 +332,26 @@ describe("TipTap toolbars", () => {
       target: { value: "https://new.example" },
     });
     expect(select("https://old.example/").value).toBe("https://new.example");
+  });
+
+  it("keeps an e-mail link that is confirmed unchanged", () => {
+    const harness = createEditor();
+    harness.setLink("mailto:gov@mento.org");
+    render(
+      <ToolbarProvider editor={harness.editor}>
+        <TooltipProvider>
+          <LinkToolbar />
+        </TooltipProvider>
+      </ToolbarProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Link/ }));
+    fireEvent.keyDown(screen.getByPlaceholderText("https://example.com"), {
+      key: "Enter",
+    });
+    expect(harness.chain.extendMarkRange).toHaveBeenCalledWith("link");
+    expect(harness.chain.setLink).toHaveBeenCalledWith({
+      href: "mailto:gov@mento.org",
+    });
   });
 
   it("closes standalone mobile groups after an item click", () => {
