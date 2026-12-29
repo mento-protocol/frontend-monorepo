@@ -83,6 +83,7 @@ function createEditor(): EditorHarness {
     can: () => ({ chain: () => chain }),
     chain: () => chain,
     getAttributes: () => ({ href }),
+    state: { selection: { empty: false } },
     on: (event: string, handler: () => void) => handlers.set(event, handler),
     off: (event: string) => handlers.delete(event),
     view: { focus },
@@ -348,10 +349,28 @@ describe("TipTap toolbars", () => {
     fireEvent.keyDown(screen.getByPlaceholderText("https://example.com"), {
       key: "Enter",
     });
-    expect(harness.chain.extendMarkRange).toHaveBeenCalledWith("link");
+    // Only the selected part of a link changes
+    expect(harness.chain.extendMarkRange).not.toHaveBeenCalled();
     expect(harness.chain.setLink).toHaveBeenCalledWith({
       href: "mailto:gov@mento.org",
     });
+  });
+
+  it("changes the whole link when only the cursor is in it", () => {
+    const harness = createEditor();
+    Object.assign(harness.editor.state.selection, { empty: true });
+    render(
+      <ToolbarProvider editor={harness.editor}>
+        <TooltipProvider>
+          <LinkToolbar />
+        </TooltipProvider>
+      </ToolbarProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Link/ }));
+    fireEvent.keyDown(screen.getByPlaceholderText("https://example.com"), {
+      key: "Enter",
+    });
+    expect(harness.chain.extendMarkRange).toHaveBeenCalledWith("link");
   });
 
   it("closes standalone mobile groups after an item click", () => {
