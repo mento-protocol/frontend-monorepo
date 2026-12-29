@@ -30,9 +30,10 @@ interface VoteCardContentProps {
   isConnected: boolean;
   isVotingOpen: boolean;
   hasQuorum: boolean;
-  forVotes: number;
-  againstVotes: number;
-  abstainVotes: number;
+  /** Voting power, not the number of voters */
+  forVotes: bigint;
+  againstVotes: bigint;
+  abstainVotes: bigint;
   quorumNeededFormatted: string;
   formattedVeMentoBalance: string;
   formattedTotalVotingPower: string;
@@ -136,10 +137,10 @@ export const VoteCardContent = ({
     proposalState === ProposalState.Executed;
   const isRejected = proposalState === ProposalState.Defeated;
   const isCanceled = proposalState === ProposalState.Canceled;
+  // A proposal that more power supported than opposed can only fail on quorum
+  const isQuorumMissed = !hasQuorum || forVotes > againstVotes;
   const isAbstained =
-    proposalState === ProposalState.Defeated &&
-    abstainVotes > forVotes &&
-    abstainVotes > againstVotes;
+    !isQuorumMissed && abstainVotes > forVotes && abstainVotes > againstVotes;
 
   const title = useMemo(() => {
     switch (currentState) {
@@ -158,8 +159,8 @@ export const VoteCardContent = ({
       case "succeeded":
         return "Proposal Succeeded";
       case "defeated":
+        if (isQuorumMissed) return "Quorum Not Met";
         if (isAbstained) return "Majority Abstained";
-        if (!hasQuorum) return "Quorum Not Met";
         return "Proposal Defeated";
       case "canceled":
         return "Proposal Canceled";
@@ -173,7 +174,7 @@ export const VoteCardContent = ({
         if (isVotingOpen) return "Voting is Open";
         return "Voting Finished";
     }
-  }, [currentState, isVotingOpen, isAbstained, hasQuorum]);
+  }, [currentState, isVotingOpen, isAbstained, isQuorumMissed]);
 
   const cancelButtonText = useMemo(() => {
     if (isWatchdogSafe) {
@@ -238,20 +239,20 @@ export const VoteCardContent = ({
           </>
         );
       case "defeated":
-        if (forVotes > againstVotes) {
+        if (isQuorumMissed) {
           return (
             <>
               The proposal did not reach the required quorum of{" "}
-              {quorumNeededFormatted} votes.
+              {quorumNeededFormatted} YES votes.
               <br />
               It will not move forward.
             </>
           );
         }
-        if (abstainVotes > forVotes && abstainVotes > againstVotes) {
+        if (isAbstained) {
           return (
             <>
-              While quorum was met, most voters chose to abstain.
+              While quorum was met, most of the voting power abstained.
               <br />
               As a result, the proposal did not receive enough support to pass.
             </>
@@ -318,9 +319,8 @@ export const VoteCardContent = ({
   }, [
     currentState,
     isVotingOpen,
-    forVotes,
-    againstVotes,
-    abstainVotes,
+    isQuorumMissed,
+    isAbstained,
     quorumNeededFormatted,
     proposal.proposalCanceled,
   ]);

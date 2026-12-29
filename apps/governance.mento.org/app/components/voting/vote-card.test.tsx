@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   castVoteVariables: { args: [1n, 2] },
   executeProposal: vi.fn(),
   queueProposal: vi.fn(),
+  quorumNeeded: 0n,
   cancelProposal: vi.fn(),
   cancelProposalAsProposer: vi.fn(),
   refetchVoteReceipt: vi.fn(),
@@ -81,7 +82,7 @@ vi.mock("@/contracts/governor", () => ({
     isConfirmed: false,
     error: undefined,
   }),
-  useQuorum: () => ({ quorumNeeded: 0n }),
+  useQuorum: () => ({ quorumNeeded: mocks.quorumNeeded }),
   useVoteReceipt: () => ({
     data: mocks.voteReceiptData,
     isLoading: false,
@@ -128,6 +129,7 @@ const proposal = {
 } as unknown as Proposal;
 
 beforeEach(() => {
+  mocks.quorumNeeded = 0n;
   mocks.castVoteError = undefined;
   mocks.castVoteVariables = { args: [1n, 2] };
   mocks.voteReceiptData = { hasVoted: true, support: 1 };
@@ -152,6 +154,37 @@ describe("VoteCard", () => {
     expect(contentProps).toMatchObject({
       pendingVoteSupport: 2,
       recordedVoteSupport: 1,
+    });
+  });
+
+  it("reports voting power, not the number of voters", () => {
+    const voter = { id: "voter" };
+    const votes = {
+      // Three small wallets for, one large wallet against
+      for: { total: "30", participants: [voter, voter, voter] },
+      against: { total: "500", participants: [voter] },
+      abstain: { total: "70", participants: [voter, voter] },
+    };
+    mocks.quorumNeeded = 100n;
+    render(
+      <VoteCard
+        proposal={
+          {
+            ...proposal,
+            state: ProposalState.Defeated,
+            votes,
+          } as unknown as Proposal
+        }
+        votingDeadline={undefined}
+      />,
+    );
+
+    expect(mocks.voteCardContent.mock.calls.at(-1)?.[0]).toMatchObject({
+      forVotes: 30n,
+      againstVotes: 500n,
+      abstainVotes: 70n,
+      // 600 votes were cast, but the governor counts only the 30 for
+      hasQuorum: false,
     });
   });
 

@@ -246,19 +246,10 @@ export const VoteCard = ({
     );
   }, [quorumNeeded]);
 
-  // Individual vote counts for easier access
-  const forVotes = useMemo(
-    () => proposal.votes?.for?.participants?.length || 0,
-    [proposal.votes],
-  );
-  const againstVotes = useMemo(
-    () => proposal.votes?.against?.participants?.length || 0,
-    [proposal.votes],
-  );
-  const abstainVotes = useMemo(
-    () => proposal.votes?.abstain?.participants?.length || 0,
-    [proposal.votes],
-  );
+  // Voting power on each side
+  const forVotes = BigInt(proposal.votes?.for?.total || 0);
+  const againstVotes = BigInt(proposal.votes?.against?.total || 0);
+  const abstainVotes = BigInt(proposal.votes?.abstain?.total || 0);
 
   // Calculate vote percentages and data for progress bar
   const voteData = useMemo(() => {
@@ -412,7 +403,9 @@ export const VoteCard = ({
 
   const isVotingOpen =
     proposalState === ProposalState.Active && !isDeadlinePassed;
-  const hasQuorum = totalVotingPower >= (quorumNeeded || BigInt(0));
+  // The deployed governor counts only YES votes towards the quorum
+  // (GovernorCompatibilityBravo, COUNTING_MODE "support=bravo&quorum=bravo").
+  const hasQuorum = forVotes >= (quorumNeeded || BigInt(0));
   const activeTransactionError = getActiveGovernanceTransactionError([
     { kind: "execute", error: executeError },
     { kind: "queue", error: queueError },

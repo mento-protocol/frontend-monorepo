@@ -83,9 +83,9 @@ const base = {
   isConnected: true,
   isVotingOpen: true,
   hasQuorum: true,
-  forVotes: 10,
-  againstVotes: 5,
-  abstainVotes: 1,
+  forVotes: 10n,
+  againstVotes: 5n,
+  abstainVotes: 1n,
   quorumNeededFormatted: "100",
   formattedVeMentoBalance: "20",
   formattedTotalVotingPower: "30",
@@ -164,8 +164,8 @@ describe("VoteCardContent", () => {
       currentState: "defeated",
       proposalState: ProposalState.Defeated,
       hasQuorum: false,
-      forVotes: 10,
-      againstVotes: 5,
+      forVotes: 10n,
+      againstVotes: 5n,
     });
     expect(screen.getByText("Quorum Not Met")).toBeTruthy();
     expect(screen.getByText(/did not reach the required quorum/)).toBeTruthy();
@@ -175,25 +175,41 @@ describe("VoteCardContent", () => {
         currentState="defeated"
         proposalState={ProposalState.Defeated as never}
         hasQuorum
-        abstainVotes={20}
-        forVotes={5}
-        againstVotes={10}
+        abstainVotes={20n}
+        forVotes={5n}
+        againstVotes={10n}
       />,
     );
     expect(screen.getByText("Majority Abstained")).toBeTruthy();
-    expect(screen.getByText(/most voters chose to abstain/)).toBeTruthy();
+    expect(screen.getByText(/most of the voting power abstained/)).toBeTruthy();
     rerender(
       <VoteCardContent
         {...base}
         currentState="defeated"
         proposalState={ProposalState.Defeated as never}
         hasQuorum
-        forVotes={5}
-        againstVotes={10}
+        forVotes={5n}
+        againstVotes={10n}
       />,
     );
     expect(screen.getByText("Proposal Defeated")).toBeTruthy();
     expect(screen.getByText(/did not receive enough YES votes/)).toBeTruthy();
+  });
+
+  it.each([
+    ["more power for than against", { forVotes: 10n, againstVotes: 5n }],
+    ["more power against than for", { forVotes: 5n, againstVotes: 10n }],
+    ["most power abstaining", { forVotes: 1n, abstainVotes: 20n }],
+  ])("blames a missed quorum on the quorum with %s", (_case, votes) => {
+    renderCard({
+      currentState: "defeated",
+      proposalState: ProposalState.Defeated,
+      hasQuorum: false,
+      ...votes,
+    });
+    expect(screen.getByText("Quorum Not Met")).toBeTruthy();
+    expect(screen.getByText(/did not reach the required quorum/)).toBeTruthy();
+    expect(screen.queryByText(/quorum was met/)).toBeNull();
   });
 
   it("renders canceled transaction variants", () => {
