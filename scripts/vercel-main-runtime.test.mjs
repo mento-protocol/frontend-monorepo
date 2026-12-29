@@ -585,6 +585,37 @@ test("monitor ignores the console error Chromium adds when another origin fails"
   assert.doesNotThrow(() => monitor.assertClean());
 });
 
+test("monitor rejects a failure behind a redirect from its own origin", () => {
+  const origin = "https://reserve.mento.org";
+  const own = { url: () => `${origin}/api` };
+  // Recorded from headless Chromium: only the last address is reported
+  const redirected = {
+    failure: () => ({ errorText: "net::ERR_FAILED" }),
+    method: () => "GET",
+    redirectedFrom: () => own,
+    resourceType: () => "fetch",
+    url: () => "https://third-party.example/data",
+  };
+  for (const [event, payload, message] of [
+    ["requestfailed", redirected, /fetch request failed/],
+    [
+      "response",
+      {
+        request: () => redirected,
+        status: () => 503,
+        url: () => redirected.url(),
+      },
+      /fetch response failed/,
+    ],
+  ]) {
+    const { page } = barePage(origin);
+    const monitor = createMainRuntimeMonitor(page, origin);
+    primeRequiredResources(page, origin);
+    page.emit(event, payload);
+    assert.throws(() => monitor.assertClean(), message);
+  }
+});
+
 test("monitor still rejects console errors about its own origin", () => {
   const origin = "https://reserve.mento.org";
   for (const [text, url] of [

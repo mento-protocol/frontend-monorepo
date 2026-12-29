@@ -172,6 +172,14 @@ function expectedOptionalTelemetryConsoleError(message, expectedOrigin) {
   );
 }
 
+/** Also true when the site's own address redirected the request elsewhere. */
+function startedAtOrigin(request, expectedOrigin) {
+  for (let hop = request; hop; hop = hop.redirectedFrom?.()) {
+    if (sameOrigin(hop.url(), expectedOrigin)) return true;
+  }
+  return false;
+}
+
 /**
  * Chromium repeats every failed load as a console error. For another origin,
  * the request and response handlers below already decide whether it counts:
@@ -236,7 +244,7 @@ export function createMainRuntimeMonitor(page, expectedOrigin) {
   page.on("requestfailed", (request) => {
     const resourceType = request.resourceType();
     if (!CRITICAL_RESOURCE_TYPES.has(resourceType)) return;
-    const requestIsSameOrigin = sameOrigin(request.url(), expectedOrigin);
+    const requestIsSameOrigin = startedAtOrigin(request, expectedOrigin);
     if (
       SAME_ORIGIN_ONLY_RESOURCE_TYPES.has(resourceType) &&
       !requestIsSameOrigin
@@ -260,7 +268,7 @@ export function createMainRuntimeMonitor(page, expectedOrigin) {
     const responseIsSameOrigin = sameOrigin(response.url(), expectedOrigin);
     if (
       SAME_ORIGIN_ONLY_RESOURCE_TYPES.has(resourceType) &&
-      !responseIsSameOrigin
+      !startedAtOrigin(request, expectedOrigin)
     ) {
       return;
     }
