@@ -12,7 +12,11 @@ import {
   getUsdTokenPrices,
 } from "../usd-quote-metadata";
 
+const PRICE_RETRY_INTERVAL = 10_000;
+
 export interface UserPosition {
+  /** The dollar values are missing because reading the prices failed */
+  priceReadFailed: boolean;
   poolSharePercent: number;
   totalUsdValue: number | null;
   token0: {
@@ -80,6 +84,7 @@ export function useUserPosition({
       // to four seconds ago, which can lie before the user's own deposit.
       const poolAddress = pool.poolAddr as Address;
       const blockNumber = await publicClient.getBlockNumber({ cacheTime: 0 });
+      let priceReadFailed = false;
       const [[reserve0, reserve1], totalSupply, prices] = await Promise.all([
         publicClient.readContract({
           address: poolAddress,
@@ -95,6 +100,7 @@ export function useUserPosition({
         }),
         // The amounts are worth showing without their dollar value
         getTokenPrices(sdk, pool, resolvedChainId).catch((error) => {
+          priceReadFailed = true;
           logger.warn(
             `[useUserPosition] No prices for ${pool.poolAddr}:`,
             error,
@@ -137,6 +143,7 @@ export function useUserPosition({
           : null;
 
       return {
+        priceReadFailed,
         poolSharePercent,
         totalUsdValue,
         token0: {
@@ -152,6 +159,9 @@ export function useUserPosition({
       };
     },
     enabled: enabled && hasBalance,
+    // Amounts without prices count as a result, so nothing else retries them
+    refetchInterval: ({ state }) =>
+      state.data?.priceReadFailed ? PRICE_RETRY_INTERVAL : false,
     staleTime: 10_000,
     gcTime: 30_000,
   });

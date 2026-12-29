@@ -161,6 +161,12 @@ describe("pool data after the chain has moved on", () => {
     const { result } = renderPosition(pool, queryClient);
 
     await waitFor(() => expect(result.current.data?.token0.amount).toBe(10));
-    expect(result.current.data?.totalUsdValue).toBeNull();
+    expect(result.current.data?.priceReadFailed).toBe(true);
+
+    chain.pricingFails = false;
+    await result.current.refetch();
+    await waitFor(() =>
+      expect(result.current.data?.priceReadFailed).toBe(false),
+    );
   });
 });
