@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import type { Editor } from "@tiptap/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -274,6 +280,51 @@ describe("TipTap toolbars", () => {
     expect(harness.chain.unsetLink).toHaveBeenCalled();
 
     harness.setLink("");
+  });
+
+  it("shows the link of the selected text each time the box opens", () => {
+    const harness = createEditor();
+    harness.setLink("");
+    render(
+      <ToolbarProvider editor={harness.editor}>
+        <TooltipProvider>
+          <LinkToolbar />
+        </TooltipProvider>
+      </ToolbarProvider>,
+    );
+    const open = () => {
+      fireEvent.click(screen.getByRole("button", { name: /Link/ }));
+      return screen.getByPlaceholderText<HTMLInputElement>(
+        "https://example.com",
+      );
+    };
+
+    const input = open();
+    fireEvent.change(input, { target: { value: "https://a.example" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    // Other text without a link: the last address must not come back
+    expect(open().value).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: /Link/ }));
+
+    harness.setLink("https://old.example/");
+    expect(open().value).toBe("https://old.example/");
+
+    const select = (href: string) => {
+      harness.setLink(href);
+      act(() => harness.handlers.get("selectionUpdate")?.());
+      return screen.getByPlaceholderText<HTMLInputElement>(
+        "https://example.com",
+      );
+    };
+    expect(select("https://other.example/").value).toBe(
+      "https://other.example/",
+    );
+    expect(select("").value).toBe("");
+
+    // An address typed first is meant for the text selected next
+    fireEvent.change(select(""), { target: { value: "https://b.example" } });
+    expect(select("").value).toBe("https://b.example");
   });
 
   it("closes standalone mobile groups after an item click", () => {

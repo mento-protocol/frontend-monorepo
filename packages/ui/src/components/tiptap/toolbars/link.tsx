@@ -38,9 +38,29 @@ const LinkToolbar = React.forwardRef<HTMLButtonElement, ButtonProps>(
       setOpen(false);
     };
 
+    // The editor object stays the same while the selection moves, so read the
+    // selected link when the box opens and again when the selection changes.
     React.useEffect(() => {
-      setLink(editor?.getAttributes("link").href ?? "");
-    }, [editor]);
+      if (!editor || !open) return;
+
+      let shown: string | undefined;
+      const showSelectedLink = () => {
+        const href: string = editor.getAttributes("link").href ?? "";
+        const previous = shown;
+        shown = href;
+        // Keep an address typed before selecting the text it is meant for
+        setLink((current) =>
+          href || previous === undefined || current === previous
+            ? href
+            : current,
+        );
+      };
+      showSelectedLink();
+      editor.on("selectionUpdate", showSelectedLink);
+      return () => {
+        editor.off("selectionUpdate", showSelectedLink);
+      };
+    }, [editor, open]);
 
     return (
       <Popover modal={false} open={open} onOpenChange={setOpen}>
