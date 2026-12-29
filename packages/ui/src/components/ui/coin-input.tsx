@@ -1,6 +1,20 @@
-import type * as React from "react";
+import * as React from "react";
+import { toast } from "sonner";
 
+import { parsePastedAmount } from "@/lib/parse-pasted-amount.js";
 import { cn } from "@/lib/utils.js";
+
+const AMOUNT_TOAST_ID = "coin-input-amount";
+
+/**
+ * True when the browser says the user is typing, deleting or undoing. Anything
+ * else (paste, drop, autofill) puts a whole amount into the field at once, in
+ * whatever number style its source used.
+ */
+function isKeystroke(event: Event): boolean {
+  const inputType = (event as InputEvent).inputType ?? "";
+  return /^(insertText|insertCompositionText|delete|history)/.test(inputType);
+}
 
 function CoinInput({
   className,
@@ -8,6 +22,26 @@ function CoinInput({
   onChange,
   ...props
 }: React.ComponentProps<"input">) {
+  // What the field showed before the current edit. An uncontrolled field has no
+  // `value` prop to go back to, and blanking it would hide the amount that its
+  // form still holds.
+  const valueBeforeEdit = React.useRef("");
+  const rememberValue = (e: React.SyntheticEvent<HTMLInputElement>) => {
+    valueBeforeEdit.current = e.currentTarget.value;
+  };
+
+  // For invalid input, keep the previous valid value by setting it back
+  const restorePreviousValue = (e: React.ChangeEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    const previousValue = props.value?.toString() ?? valueBeforeEdit.current;
+    if (e.target instanceof HTMLInputElement) {
+      // Use setTimeout to ensure this happens after React's synthetic event handling
+      setTimeout(() => {
+        e.target.value = previousValue;
+      }, 0);
+    }
+  };
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     let currentValue = e.target.value;
 
@@ -17,9 +51,37 @@ function CoinInput({
       return;
     }
 
+    // Limit input length to prevent excessive processing
+    if (currentValue.length > 100) {
+      restorePreviousValue(e);
+      return;
+    }
+
     let eventForCallback = e; // By default, pass the original event
 
-    // Convert comma to dot for decimal separator
+    if (!isKeystroke(e.nativeEvent)) {
+      const pasted = parsePastedAmount(currentValue);
+      if (pasted.status !== "ok") {
+        restorePreviousValue(e);
+        toast.error(
+          pasted.status === "ambiguous"
+            ? `"${currentValue.trim()}" could mean ${pasted.readings[0]} or ${pasted.readings[1]}. Please type the amount.`
+            : "That is not a plain number. Please type the amount.",
+          { id: AMOUNT_TOAST_ID },
+        );
+        return;
+      }
+      if (pasted.value !== currentValue) {
+        currentValue = pasted.value;
+        eventForCallback = {
+          ...e,
+          target: { ...e.target, value: currentValue },
+          currentTarget: { ...e.currentTarget, value: currentValue },
+        };
+      }
+    }
+
+    // Typed text: a comma is the decimal separator
     if (currentValue.includes(",")) {
       currentValue = currentValue.replace(/,/g, ".");
       eventForCallback = {
@@ -39,19 +101,6 @@ function CoinInput({
       };
     }
 
-    // Only allow numbers and one decimal point using the (potentially modified) currentValue
-    // Optimized regex to prevent ReDoS: use possessive quantifiers and limit input length
-    // Limit input length to prevent excessive processing
-    if (currentValue.length > 100) {
-      e.preventDefault();
-      if (e.target instanceof HTMLInputElement) {
-        setTimeout(() => {
-          e.target.value = props.value?.toString() || "";
-        }, 0);
-      }
-      return;
-    }
-
     // Use a more efficient regex pattern that avoids catastrophic backtracking
     // Pattern: optional digits, optional dot, optional digits after dot
     const numericRegex = /^\d*\.?\d*$/;
@@ -64,16 +113,7 @@ function CoinInput({
       // Note: Multiple leading zeros are now allowed, matching Uniswap's behavior
       onChange?.(eventForCallback); // Pass the appropriate event object
     } else {
-      // For invalid input, prevent the default behavior
-      e.preventDefault();
-
-      // Keep the previous valid value by setting the input's value back
-      if (e.target instanceof HTMLInputElement) {
-        // Use setTimeout to ensure this happens after React's synthetic event handling
-        setTimeout(() => {
-          e.target.value = props.value?.toString() || "";
-        }, 0);
-      }
+      restorePreviousValue(e);
     }
   };
 
@@ -139,6 +179,9 @@ function CoinInput({
         className,
       )}
       onChange={handleChange}
+      onKeyDownCapture={rememberValue}
+      onPasteCapture={rememberValue}
+      onDropCapture={rememberValue}
       onKeyDown={handleKeyDown}
       inputMode="decimal"
       {...props}
