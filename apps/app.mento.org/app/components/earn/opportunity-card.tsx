@@ -26,7 +26,8 @@ interface BaseOpportunity {
   id: string;
   name: string;
   chainId: ChainId;
-  apy: number;
+  /** Yearly rate in percent, or null when none is known */
+  apy: number | null;
   apyLabel: string;
   hasRewards: boolean;
   earnMechanics: EarnMechanic[];
@@ -54,8 +55,9 @@ const mechanicDotColor: Record<EarnMechanic["color"], string> = {
   amber: "bg-amber-400",
 };
 
-function formatOpportunityApy(apy: number): string {
-  return apy > 0 && apy < 1 ? apy.toFixed(2) : apy.toFixed(1);
+function formatOpportunityApy(apy: number | null): string {
+  if (apy === null) return "\u2014";
+  return `${apy > 0 && apy < 1 ? apy.toFixed(2) : apy.toFixed(1)}%`;
 }
 
 export function OpportunityCard({ opp }: { opp: Opportunity }) {
@@ -141,7 +143,7 @@ export function OpportunityCard({ opp }: { opp: Opportunity }) {
             {/* APY */}
             <div className="shrink-0 text-right">
               <div className="text-2xl font-bold tracking-tight text-emerald-400">
-                {formatOpportunityApy(opp.apy)}%
+                {formatOpportunityApy(opp.apy)}
               </div>
               <div className="font-mono text-[10px] text-muted-foreground">
                 {opp.apyLabel}

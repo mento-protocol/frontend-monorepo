@@ -118,6 +118,10 @@ export function usePoolRewards() {
   const isError = rewardQueries.some(({ query }) => query.isError);
   const isPartialError =
     isError && rewardQueries.some(({ query }) => query.isSuccess);
+  /** Chains that have not answered yet, also while the browser is offline */
+  const pendingChainIds = rewardQueries
+    .filter(({ query }) => query.isPending)
+    .map(({ chainId }) => chainId);
   const failedChainIds = rewardQueries
     .filter(({ query }) => query.isError)
     .map(({ chainId }) => chainId);
@@ -142,6 +146,7 @@ export function usePoolRewards() {
     isLoading,
     isError,
     isPartialError,
+    pendingChainIds,
     failedChainIds,
     refetch,
   };
