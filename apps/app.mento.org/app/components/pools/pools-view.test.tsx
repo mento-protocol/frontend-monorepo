@@ -14,6 +14,11 @@ const refetchMock = vi.fn();
 const refetchPositionsMock = vi.fn();
 const currentSearch = { value: "" };
 const readsMock = vi.fn();
+interface ReadConfig {
+  allowFailure: boolean;
+  contracts: Array<{ address: string }>;
+  query: { refetchInterval: (query: unknown) => number | false };
+}
 const pools = [
   { chainId: 42220, poolAddr: "0xCeloPool" },
   { chainId: 143, poolAddr: "0xMonadPool" },
@@ -113,7 +118,7 @@ vi.mock("@repo/web3", () => ({
 
 vi.mock("@repo/web3/wagmi", () => ({
   useAccount: () => wallet,
-  useReadContracts: (config: { allowFailure: boolean }) => ({
+  useReadContracts: (config: ReadConfig) => ({
     isLoading: false,
     refetch: refetchPositionsMock,
     ...readsMock(config),
@@ -195,13 +200,14 @@ describe("PoolsView", () => {
     Object.assign(wallet, { address: "0xuser", isConnected: true });
     // What wagmi returns when the Monad reads fail: per-contract results, or
     // one error for all of them when failures are not allowed.
-    readsMock.mockImplementation(({ allowFailure }) =>
+    readsMock.mockImplementation(({ allowFailure, contracts }: ReadConfig) =>
       allowFailure
         ? {
-            data: [
-              { status: "success", result: 5n },
-              { status: "failure", error: new Error("RPC down") },
-            ],
+            data: contracts.map(({ address }) =>
+              address === "0xCeloPool"
+                ? { status: "success", result: 5n }
+                : { status: "failure", error: new Error("RPC down") },
+            ),
             isError: false,
           }
         : { data: undefined, isError: true },
@@ -224,6 +230,32 @@ describe("PoolsView", () => {
     expect(refetchPositionsMock).toHaveBeenCalledTimes(1);
   });
 
+  it("asks for balances in the same order however the list is sorted", () => {
+    Object.assign(wallet, { address: "0xuser", isConnected: true });
+    const { rerender } = render(<PoolsView />);
+    const asked = () =>
+      (readsMock.mock.calls.at(-1)?.[0] as ReadConfig).contracts.map(
+        ({ address }) => address,
+      );
+    const before = asked();
+    pools.reverse();
+    rerender(<PoolsView key="resorted" />);
+    pools.reverse();
+    expect(asked()).toEqual(before);
+  });
+
+  it("keeps retrying only while a balance is missing", () => {
+    render(<PoolsView />);
+    const { refetchInterval } = (readsMock.mock.calls.at(-1)?.[0] as ReadConfig)
+      .query;
+    const after = (...statuses: string[]) =>
+      refetchInterval({
+        state: { data: statuses.map((status) => ({ status })) },
+      });
+    expect(after("success", "failure")).toBeGreaterThan(0);
+    expect(after("success", "success")).toBe(false);
+  });
+
   it("disables the positions filter when no balance could be read", () => {
     Object.assign(wallet, { address: "0xuser", isConnected: true });
     readsMock.mockReturnValue({
@@ -239,6 +271,6 @@ describe("PoolsView", () => {
       screen.getByRole<HTMLButtonElement>("button", { name: "My Positions" })
         .disabled,
     ).toBe(true);
-    expect(screen.getByText(/Your balances on Celo and Monad/)).toBeTruthy();
+    expect(screen.getByText(/Your balances on Monad and Celo/)).toBeTruthy();
   });
 });
