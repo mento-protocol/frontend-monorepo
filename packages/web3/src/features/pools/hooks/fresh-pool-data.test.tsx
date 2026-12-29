@@ -199,13 +199,11 @@ describe("pool data after the chain has moved on", () => {
     const { result } = renderPosition(pool, queryClient);
 
     await waitFor(() => expect(result.current.data?.token0.amount).toBe(10));
-    expect(result.current.data?.isPricePending).toBe(true);
+    expect(result.current.data?.isPreliminary).toBe(true);
 
     chain.failing = undefined;
     await result.current.refetch();
-    await waitFor(() =>
-      expect(result.current.data?.isPricePending).toBe(false),
-    );
+    await waitFor(() => expect(result.current.data?.isPreliminary).toBe(false));
   });
 
   it("does not mix a new balance with an older block", async () => {
@@ -226,12 +224,14 @@ describe("pool data after the chain has moved on", () => {
     });
     blocks.push({ ...chain });
     rerender({ lpBalance: chain.balance });
-    await waitFor(() => expect(result.current.isError).toBe(true));
-    expect(result.current.data).toBeUndefined();
+    // What the user had at that block, not 20 of its 100
+    await waitFor(() => expect(result.current.data?.isPreliminary).toBe(true));
+    expect(result.current.data?.token0.amount).toBe(10);
+    expect(result.current.data?.poolSharePercent).toBe(10);
 
     // Asked again without anyone's help
     nodeBlock = undefined;
-    await vi.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(5_000);
     await waitFor(() => expect(result.current.data?.token0.amount).toBe(20));
     expect(result.current.data?.poolSharePercent).toBe(18.18);
     vi.useRealTimers();
@@ -249,8 +249,18 @@ describe("pool data after the chain has moved on", () => {
     expect(result.current.data?.totalUsdValue).toBeNull();
 
     chain.failing = undefined;
-    await vi.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(5_000);
     await waitFor(() => expect(result.current.data?.totalUsdValue).toBe(20));
     vi.useRealTimers();
+  });
+
+  it("does not hide a first deposit that the node has not seen", async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const [pool] = await fetchPoolsList(42220, queryClient);
+    blocks[0]!.balance = 0n;
+    const { result } = renderPosition(pool, queryClient);
+    await waitFor(() => expect(result.current.isError).toBe(true));
   });
 });

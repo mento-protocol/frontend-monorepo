@@ -13,11 +13,11 @@ import {
   hasUsdPrice,
 } from "../usd-quote-metadata";
 
-const POSITION_RETRY_INTERVAL = 10_000;
+const POSITION_RETRY_INTERVAL = 5_000;
 
 export interface UserPosition {
-  /** The dollar values are missing for now and worth reading again */
-  isPricePending: boolean;
+  /** Prices are missing for now, or the block is older than the balance */
+  isPreliminary: boolean;
   poolSharePercent: number;
   totalUsdValue: number | null;
   token0: {
@@ -129,20 +129,19 @@ export function useUserPosition({
         }),
       ]);
 
-      // The node that answered has not seen the user's deposit yet: try again
-      if (balanceAtBlock !== lpBalance) {
-        throw new Error(
-          `Block ${blockNumber} has another balance than expected`,
-        );
+      // The node that answered has not seen the user's first deposit yet
+      if (balanceAtBlock <= 0n) {
+        throw new Error(`No LP balance at block ${blockNumber} yet`);
       }
       if (totalSupply <= 0n) return null;
 
       // Pool share percentage
-      const poolSharePercent = Number((lpBalance * 10000n) / totalSupply) / 100;
+      const poolSharePercent =
+        Number((balanceAtBlock * 10000n) / totalSupply) / 100;
 
       // User's proportional token amounts
-      const userToken0 = (reserve0 * lpBalance) / totalSupply;
-      const userToken1 = (reserve1 * lpBalance) / totalSupply;
+      const userToken0 = (reserve0 * balanceAtBlock) / totalSupply;
+      const userToken1 = (reserve1 * balanceAtBlock) / totalSupply;
 
       const userToken0Amount = Number(
         formatUnits(userToken0, pool.token0.decimals),
@@ -165,7 +164,7 @@ export function useUserPosition({
           : null;
 
       return {
-        isPricePending: isPending,
+        isPreliminary: isPending || balanceAtBlock !== lpBalance,
         poolSharePercent,
         totalUsdValue,
         token0: {
@@ -181,9 +180,9 @@ export function useUserPosition({
       };
     },
     enabled: enabled && hasBalance,
-    // Nothing else repeats a failed read, or one that only lacks prices
+    // Nothing else repeats a failed or preliminary read
     refetchInterval: ({ state }) =>
-      state.status === "error" || state.data?.isPricePending
+      state.status === "error" || state.data?.isPreliminary
         ? POSITION_RETRY_INTERVAL
         : false,
     staleTime: 10_000,
