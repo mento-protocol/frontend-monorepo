@@ -252,6 +252,8 @@ describe("CreateProposalForm", () => {
     `[{"address":"${validAddress}","value":0}]`,
     '[{"address":"bad","value":0,"data":"0x"}]',
     `[{"address":"${validAddress}","value":0,"data":"bad"}]`,
+    `[{"address":"${validAddress}","value":0,"data":"0x12 "}]`,
+    `[{"address":"${validAddress}","value":0,"data":"0x12zz"}]`,
   ])("validates execution code %s", (code) => {
     mocks.step = 2;
     mocks.state = { ...mocks.state, code };
@@ -260,6 +262,31 @@ describe("CreateProposalForm", () => {
     expect(button.disabled).toBe(true);
     expect(button.textContent).toContain(
       code ? "Invalid execution code" : "Next",
+    );
+  });
+
+  it("reopens a stored list, quote and code block as such", () => {
+    mocks.state = {
+      ...mocks.state,
+      description: "*   one\n*   two\n\n> quoted\n\n```\ncode\n```",
+    };
+    render(<CreateProposalForm />);
+    const html =
+      screen.getByLabelText<HTMLTextAreaElement>("rich editor").value;
+    expect(html).toContain("<li>one</li>");
+    expect(html).toContain("<blockquote>");
+    expect(html).toContain("<pre><code>code</code></pre>");
+  });
+
+  it("says why execution code is refused", () => {
+    mocks.step = 2;
+    mocks.state = {
+      ...mocks.state,
+      code: `[{"address":"${validAddress}","value":1000000000000000000,"data":"0x"}]`,
+    };
+    render(<CreateProposalForm />);
+    expect(screen.getByRole("alert").textContent).toContain(
+      "Put a larger one in quotes",
     );
   });
 

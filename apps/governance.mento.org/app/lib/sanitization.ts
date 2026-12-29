@@ -33,4 +33,4 @@ export const ADDITIONAL_ALLOWED_TAGS = {
 /**
  * Allowed attributes for HTML elements
  */
-export const ALLOWED_ATTR: string[] = ["href", "target", "rel"];
+export const ALLOWED_ATTR: string[] = ["href", "target", "rel", "start"];
