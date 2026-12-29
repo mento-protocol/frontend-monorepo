@@ -920,6 +920,35 @@ for (const [layout, setting] of [
   });
 }
 
+// 9c. A `#` inside quotes is no comment, so what follows it still counts.
+for (const setting of [
+  'registries: { a: "https://registry.npmjs.org/ #", default: https://evil.example/ }',
+  "registries: { a: 'https://registry.npmjs.org/ #', default: https://evil.example/ }",
+  'registries: { a: "https://registry.npmjs.org/\n  #", default: https://evil.example/ }',
+  'registries: { a: "\\" #", default: https://evil.example/ }',
+]) {
+  test(`fails when a quoted # precedes a foreign registry: ${JSON.stringify(setting)}`, () => {
+    const { exitCode, stderr, stdout } = run(
+      makeLockfile([{ name: "typescript@5.0.0", integrity: VALID_SHA512 }]),
+      { "pnpm-workspace.yaml": `packages:\n  - shared-config\n${setting}\n` },
+    );
+    assert(exitCode !== 0, `Expected non-zero exit, got ${exitCode}`);
+    const out = stderr + stdout;
+    assert(out.includes("evil.example"), `expected the URL: ${out}`);
+  });
+}
+
+test("passes when a comment follows a quoted npmjs registry", () => {
+  const { exitCode, stderr } = run(
+    makeLockfile([{ name: "typescript@5.0.0", integrity: VALID_SHA512 }]),
+    {
+      "pnpm-workspace.yaml":
+        'packages:\n  - shared-config\nregistry: "https://registry.npmjs.org/" # it\'s "ours"\n# next\nnodeLinker: hoisted\n',
+    },
+  );
+  assert(exitCode === 0, `Expected exit 0, got ${exitCode}\n${stderr}`);
+});
+
 // 18j. A `registries:` block whose entries are all npmjs is harmless — must
 // pass (we validate entries, not reject the block outright).
 test("passes when a registries: block points only at npmjs", () => {

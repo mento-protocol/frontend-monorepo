@@ -719,6 +719,22 @@ const workspaceFiles = [];
 findPnpmWorkspaces(ROOT, workspaceFiles);
 
 /**
+ * True when a ` #` after this text can only start a comment. Inside an open
+ * quote it is part of a value, and skipping it would hide what follows. Quotes
+ * that are not plainly closed count as open, so the words after them are
+ * checked and refused.
+ *
+ * @param {string} text
+ */
+function isOutsideQuotes(text) {
+  const rest = text.replace(
+    /(?<=^|[\s{,:])(?:"[^"'\\]*"|'[^"'\\]*')(?=$|[\s,}:])/g,
+    "",
+  );
+  return !/["'\\]/.test(rest);
+}
+
+/**
  * Collect the lines that belong to a top-level setting: the rest of its header
  * line and every line up to the next column-0 key. An open `{` keeps the
  * setting going, because its closing `}` may stand at column 0.
@@ -733,9 +749,12 @@ function readSettingValue(lines, headerIndex, headerValue) {
   let depth = 0;
   for (let i = headerIndex; i < lines.length; i++) {
     const raw = i === headerIndex ? headerValue : lines[i];
-    if (/^\s*#/.test(raw)) continue;
+    const before = value.map(({ text }) => text).join("\n");
+    if (/^\s*#/.test(raw) && isOutsideQuotes(before)) continue;
     if (i > headerIndex && depth <= 0 && /^\S/.test(raw)) break;
-    const text = raw.replace(/\s#.*$/, "");
+    const text = raw.replace(/\s#.*$/g, (comment, start) =>
+      isOutsideQuotes(`${before}\n${raw.slice(0, start)}`) ? "" : comment,
+    );
     depth += (text.match(/\{/g) ?? []).length;
     depth -= (text.match(/\}/g) ?? []).length;
     value.push({ line: i + 1, text });
