@@ -172,6 +172,29 @@ function expectedOptionalTelemetryConsoleError(message, expectedOrigin) {
   );
 }
 
+/**
+ * Chromium repeats every failed load as a console error. For another origin,
+ * the request and response handlers below already decide whether it counts:
+ * scripts, styles and fonts do, data requests and images do not. A service that
+ * fails without CORS headers is logged a second time as a CORS error.
+ */
+function repeatsCrossOriginLoadFailure(message, expectedOrigin) {
+  const text = message.text();
+  const cors =
+    /^Access to (?:fetch|XMLHttpRequest) at '([^']+)' from origin '([^']+)' has been blocked by CORS policy: /.exec(
+      text,
+    );
+  if (cors) return cors[2] === expectedOrigin && isCrossOrigin(cors[1]);
+  return (
+    text.startsWith("Failed to load resource: ") &&
+    isCrossOrigin(message.location?.()?.url)
+  );
+
+  function isCrossOrigin(url) {
+    return URL.canParse(url) && !sameOrigin(url, expectedOrigin);
+  }
+}
+
 export function createMainRuntimeMonitor(page, expectedOrigin) {
   const failures = [];
   const successfulResources = {
@@ -192,6 +215,7 @@ export function createMainRuntimeMonitor(page, expectedOrigin) {
   page.on("console", (message) => {
     if (message.type() !== "error") return;
     if (expectedOptionalTelemetryConsoleError(message, expectedOrigin)) return;
+    if (repeatsCrossOriginLoadFailure(message, expectedOrigin)) return;
     const location = message.location?.();
     const suffix = location?.url ? ` (${concise(location.url)})` : "";
     record(`console error: ${concise(message.text())}${suffix}`);

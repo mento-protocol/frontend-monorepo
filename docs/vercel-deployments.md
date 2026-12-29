@@ -1263,7 +1263,8 @@ The checker binds `X-Mento-Deployment-Sha` and the required security headers,
 requires successful same-origin document/script/style/font resources, and
 rejects page and console errors, failed critical static resources from any
 origin, and failed same-origin fetch/XHR traffic outside its narrow optional
-telemetry exception. It exercises Reserve Overview data and Supply state.
+telemetry exception. The console errors that Chromium adds when another origin
+fails to answer do not count by themselves. It exercises Reserve Overview data and Supply state.
 App uses the real production wallet list: MetaMask and WalletConnect must be
 visible, the E2E Test Wallet must be absent, and no preview/mock-wallet
 local-storage flag may exist.
