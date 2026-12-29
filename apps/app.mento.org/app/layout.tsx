@@ -7,7 +7,7 @@ import localFont from "next/font/local";
 import { env } from "@/env.mjs";
 import { Analytics } from "@vercel/analytics/react";
 import { headers } from "next/headers";
-import { getWagmiInitialState } from "@/lib/wagmi-initial-state";
+import { getWagmiInitialState } from "@repo/web3/wagmi-ssr";
 
 const aspekta = localFont({
   src: "./fonts/AspektaVF.ttf",

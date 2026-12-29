@@ -1,18 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@repo/web3/wagmi-ssr", async () => {
-  const { cookieToInitialState, deserialize } = await import("wagmi");
-
-  return {
-    cookieToInitialState,
-    deserialize,
-    wagmiSsrConfig: { storage: { key: "wagmi" } },
-  };
-});
+vi.mock("./wagmi-ssr", () => ({
+  wagmiSsrConfig: { storage: { key: "wagmi" } },
+}));
 
 import { getWagmiInitialState } from "./wagmi-initial-state";
 
 describe("getWagmiInitialState with the Wagmi parser", () => {
+  it("ignores a cookie that was cut off", () => {
+    expect(getWagmiInitialState('wagmi.store={"state":{"conn')).toBeUndefined();
+  });
+
   it("ignores a structurally invalid null cookie value", () => {
     expect(getWagmiInitialState("wagmi.store=null")).toBeUndefined();
   });
