@@ -41,6 +41,7 @@ vi.mock("@mento-protocol/ui", () => {
 vi.mock("lucide-react", () => ({
   CheckCircle2: () => <span>check</span>,
   CircleCheck: () => <span>approved</span>,
+  HelpCircle: () => <span>unknown icon</span>,
   XCircle: () => <span>rejected</span>,
   XCircleIcon: () => <span>cancel icon</span>,
 }));
@@ -83,9 +84,9 @@ const base = {
   isConnected: true,
   isVotingOpen: true,
   hasQuorum: true,
-  forVotes: 10,
-  againstVotes: 5,
-  abstainVotes: 1,
+  forVotes: 10n,
+  againstVotes: 5n,
+  abstainVotes: 1n,
   quorumNeededFormatted: "100",
   formattedVeMentoBalance: "20",
   formattedTotalVotingPower: "30",
@@ -164,8 +165,8 @@ describe("VoteCardContent", () => {
       currentState: "defeated",
       proposalState: ProposalState.Defeated,
       hasQuorum: false,
-      forVotes: 10,
-      againstVotes: 5,
+      forVotes: 10n,
+      againstVotes: 5n,
     });
     expect(screen.getByText("Quorum Not Met")).toBeTruthy();
     expect(screen.getByText(/did not reach the required quorum/)).toBeTruthy();
@@ -175,23 +176,100 @@ describe("VoteCardContent", () => {
         currentState="defeated"
         proposalState={ProposalState.Defeated as never}
         hasQuorum
-        abstainVotes={20}
-        forVotes={5}
-        againstVotes={10}
+        abstainVotes={20n}
+        forVotes={5n}
+        againstVotes={10n}
       />,
     );
     expect(screen.getByText("Majority Abstained")).toBeTruthy();
-    expect(screen.getByText(/most voters chose to abstain/)).toBeTruthy();
+    expect(screen.getByText(/most of the voting power abstained/)).toBeTruthy();
+    // Abstaining defeats nothing in this governor
+    expect(screen.getByText(/YES did not outweigh NO/)).toBeTruthy();
     rerender(
       <VoteCardContent
         {...base}
         currentState="defeated"
         proposalState={ProposalState.Defeated as never}
         hasQuorum
-        forVotes={5}
-        againstVotes={10}
+        forVotes={5n}
+        againstVotes={10n}
       />,
     );
+    expect(screen.getByText("Proposal Defeated")).toBeTruthy();
+    expect(screen.getByText(/did not receive enough YES votes/)).toBeTruthy();
+  });
+
+  it.each([
+    ["more power for than against", { forVotes: 10n, againstVotes: 5n }],
+    ["more power against than for", { forVotes: 5n, againstVotes: 10n }],
+    ["most power abstaining", { forVotes: 1n, abstainVotes: 20n }],
+  ])("blames a missed quorum on the quorum with %s", (_case, votes) => {
+    renderCard({
+      currentState: "defeated",
+      proposalState: ProposalState.Defeated,
+      hasQuorum: false,
+      ...votes,
+    });
+    expect(screen.getByText("Quorum Not Met")).toBeTruthy();
+    expect(screen.getByText(/did not reach the required quorum/)).toBeTruthy();
+    expect(screen.queryByText(/quorum was met/)).toBeNull();
+  });
+
+  it("does not claim a quorum that could not be read", () => {
+    renderCard({
+      currentState: "defeated",
+      proposalState: ProposalState.Defeated,
+      isVotingOpen: false,
+      hasQuorum: undefined,
+      quorumNeededFormatted: undefined,
+      forVotes: 10n,
+      againstVotes: 5n,
+    });
+    expect(screen.getByText("Quorum not met")).toBeTruthy();
+    expect(screen.getByTestId("quorumReachedLabel").textContent).toBe("");
+    // More power for than against leaves the quorum as the only reason
+    expect(screen.getByText("Quorum Not Met")).toBeTruthy();
+    expect(screen.getByText(/did not reach the required quorum/)).toBeTruthy();
+  });
+
+  it("keeps a known quorum when the tally is older than the outcome", () => {
+    renderCard({
+      currentState: "defeated",
+      proposalState: ProposalState.Defeated,
+      isVotingOpen: false,
+      hasQuorum: true,
+      forVotes: 10n,
+      againstVotes: 5n,
+    });
+    expect(screen.getByText("Quorum met")).toBeTruthy();
+    expect(screen.getByText("Proposal Defeated")).toBeTruthy();
+  });
+
+  it.each([
+    [ProposalState.Succeeded, undefined],
+    [ProposalState.Queued, undefined],
+    [ProposalState.Executed, undefined],
+    // The state comes from the chain, the votes from an index that may lag
+    [ProposalState.Succeeded, false],
+  ])("knows that a %s proposal met its quorum (%s)", (state, hasQuorum) => {
+    renderCard({ proposalState: state, isVotingOpen: false, hasQuorum });
+    expect(screen.getByText("Quorum met")).toBeTruthy();
+  });
+
+  it("says so while the quorum is unknown", () => {
+    renderCard({ hasQuorum: undefined, quorumNeededFormatted: undefined });
+    expect(screen.getByText("Quorum unknown")).toBeTruthy();
+  });
+
+  it("blames the NO votes when abstainers were not the majority", () => {
+    renderCard({
+      currentState: "defeated",
+      proposalState: ProposalState.Defeated,
+      hasQuorum: true,
+      forVotes: 29n,
+      againstVotes: 34n,
+      abstainVotes: 37n,
+    });
     expect(screen.getByText("Proposal Defeated")).toBeTruthy();
     expect(screen.getByText(/did not receive enough YES votes/)).toBeTruthy();
   });
@@ -239,9 +317,12 @@ describe("VoteCardContent", () => {
       activeTransactionError: { label: "Queue failed", message: "Try again" },
     });
     expect(screen.getByText("Executable in:")).toBeTruthy();
-    expect(screen.getByText("Quorum not yet met")).toBeTruthy();
+    // A queued proposal has met it, whatever an older tally says
+    expect(screen.getByText("Quorum met")).toBeTruthy();
     expect(screen.getByTestId("totalVotesLabel")).toBeTruthy();
     expect(screen.getByText("Queue failed")).toBeTruthy();
+    rerender(<VoteCardContent {...base} hasQuorum={false} />);
+    expect(screen.getByText("Quorum not yet met")).toBeTruthy();
     rerender(<VoteCardContent {...base} recordedVoteSupport={2} hasVoted />);
     expect(screen.getByText("Quorum met")).toBeTruthy();
     rerender(

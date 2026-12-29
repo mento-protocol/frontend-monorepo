@@ -5,9 +5,8 @@ const { cookieToInitialState, deserialize } = vi.hoisted(() => ({
   deserialize: vi.fn(),
 }));
 
-vi.mock("@repo/web3/wagmi-ssr", () => ({
-  cookieToInitialState,
-  deserialize,
+vi.mock("wagmi", () => ({ cookieToInitialState, deserialize }));
+vi.mock("./wagmi-ssr", () => ({
   wagmiSsrConfig: { storage: { key: "wagmi" } },
 }));
 

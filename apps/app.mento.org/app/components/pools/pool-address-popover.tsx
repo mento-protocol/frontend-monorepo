@@ -64,16 +64,16 @@ export function PoolAddressPopover({
 
   const poolLink = `${typeof window !== "undefined" ? window.location.origin : ""}/pools/${chainIdToSlug(resolvedChainId) ?? "celo"}/${pool.poolAddr}`;
 
-  const handleCopyLink = (e: React.MouseEvent) => {
+  const handleCopyLink = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     try {
-      navigator.clipboard.writeText(poolLink);
+      await navigator.clipboard.writeText(poolLink);
       toast.success("Pool link copied", { duration: 2000 });
       setLinkCopied(true);
       setTimeout(() => setLinkCopied(false), 2000);
     } catch {
-      // clipboard access denied
+      toast.error("Could not copy the pool link", { duration: 4000 });
     }
   };
 

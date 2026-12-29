@@ -133,7 +133,16 @@ export const ProgressBar = ({
       rejectSegments,
       unfilledSegments = 0;
 
-    if (voteData.totalQuorum) {
+    const hasVotes =
+      voteData.approve.percentage > 0 ||
+      voteData.reject.percentage > 0 ||
+      (voteData.abstain?.percentage ?? 0) > 0;
+
+    if (!hasVotes) {
+      // The last branch gives every segment nobody claimed to the No side
+      approveSegments = abstainSegments = rejectSegments = 0;
+      unfilledSegments = segmentCount;
+    } else if (voteData.totalQuorum) {
       // Calculate segments based on actual votes vs total quorum
       const totalVotedPercentage =
         voteData.approve.percentage +

@@ -23,6 +23,8 @@ export default mergeConfig(sharedConfig, {
       // to its file and resolve those two imports explicitly.
       "@/lib/links.js": resolve(uiSrcDir, "lib/links.ts"),
       "@/lib/utils.js": resolve(uiSrcDir, "lib/utils.ts"),
+      // Listed before the package itself, whose alias would swallow this path
+      "@mento-protocol/ui/globals.css": resolve(uiSrcDir, "globals.css"),
       "@mento-protocol/ui": resolve(uiSrcDir, "components/footer.tsx"),
       // Mirror the tsconfig path alias used by the app
       "@": resolve(__dirname, "./app"),

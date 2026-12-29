@@ -1,7 +1,12 @@
 import { ABIResponse } from "@/api/contract/types";
 import { DecodedTransaction, Transaction } from "../../types/transaction";
 import { isProxyFunctionCall } from "./isProxyFunctionCall";
-import { Abi, type AbiParameter, decodeFunctionData } from "viem";
+import {
+  Abi,
+  type AbiParameter,
+  decodeFunctionData,
+  toFunctionSelector,
+} from "viem";
 
 import { ADDRESS_SCOPED_ABIS, KNOWN_ABIS } from "./decodeWithLocalAbi";
 
@@ -145,9 +150,11 @@ function decodeTransactionWithABI(
       return null;
     }
 
-    // Find the matching ABI item for the decoded function
+    // viem returns only the name, which overloaded functions share, so find the
+    // item by the selector that it decoded
+    const selector = data.slice(0, 10);
     const matchingAbiItem = functionAbis.find(
-      (item) => item.name === decodedFunction.functionName,
+      (item) => toFunctionSelector(item) === selector,
     );
 
     if (matchingAbiItem) {

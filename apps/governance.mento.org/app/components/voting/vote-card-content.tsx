@@ -12,7 +12,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@mento-protocol/ui";
-import { CheckCircle2, CircleCheck, XCircle, XCircleIcon } from "lucide-react";
+import {
+  CheckCircle2,
+  CircleCheck,
+  HelpCircle,
+  XCircle,
+  XCircleIcon,
+} from "lucide-react";
 import { ComponentProps, useMemo } from "react";
 import spacetime from "spacetime";
 
@@ -29,11 +35,13 @@ interface VoteCardContentProps {
   address: string | undefined;
   isConnected: boolean;
   isVotingOpen: boolean;
-  hasQuorum: boolean;
-  forVotes: number;
-  againstVotes: number;
-  abstainVotes: number;
-  quorumNeededFormatted: string;
+  /** Undefined while the quorum is unknown */
+  hasQuorum: boolean | undefined;
+  /** Voting power, not the number of voters */
+  forVotes: bigint;
+  againstVotes: bigint;
+  abstainVotes: bigint;
+  quorumNeededFormatted: string | undefined;
   formattedVeMentoBalance: string;
   formattedTotalVotingPower: string;
   voteData: ComponentProps<typeof ProgressBar>["data"];
@@ -136,10 +144,14 @@ export const VoteCardContent = ({
     proposalState === ProposalState.Executed;
   const isRejected = proposalState === ProposalState.Defeated;
   const isCanceled = proposalState === ProposalState.Canceled;
+  // A proposal that more power supported than opposed can only fail on quorum
+  // An approved proposal met it, even if the tally does not show that yet
+  const isQuorumMissed =
+    !isApproved &&
+    (hasQuorum === false ||
+      (hasQuorum === undefined && isRejected && forVotes > againstVotes));
   const isAbstained =
-    proposalState === ProposalState.Defeated &&
-    abstainVotes > forVotes &&
-    abstainVotes > againstVotes;
+    hasQuorum === true && abstainVotes > forVotes + againstVotes;
 
   const title = useMemo(() => {
     switch (currentState) {
@@ -158,8 +170,8 @@ export const VoteCardContent = ({
       case "succeeded":
         return "Proposal Succeeded";
       case "defeated":
+        if (isQuorumMissed) return "Quorum Not Met";
         if (isAbstained) return "Majority Abstained";
-        if (!hasQuorum) return "Quorum Not Met";
         return "Proposal Defeated";
       case "canceled":
         return "Proposal Canceled";
@@ -173,7 +185,7 @@ export const VoteCardContent = ({
         if (isVotingOpen) return "Voting is Open";
         return "Voting Finished";
     }
-  }, [currentState, isVotingOpen, isAbstained, hasQuorum]);
+  }, [currentState, isVotingOpen, isAbstained, isQuorumMissed]);
 
   const cancelButtonText = useMemo(() => {
     if (isWatchdogSafe) {
@@ -238,22 +250,24 @@ export const VoteCardContent = ({
           </>
         );
       case "defeated":
-        if (forVotes > againstVotes) {
+        if (isQuorumMissed) {
           return (
             <>
-              The proposal did not reach the required quorum of{" "}
-              {quorumNeededFormatted} votes.
+              The proposal did not reach the required quorum
+              {quorumNeededFormatted &&
+                ` of ${quorumNeededFormatted} YES votes`}
+              .
               <br />
               It will not move forward.
             </>
           );
         }
-        if (abstainVotes > forVotes && abstainVotes > againstVotes) {
+        if (isAbstained) {
           return (
             <>
-              While quorum was met, most voters chose to abstain.
+              While quorum was met, most of the voting power abstained.
               <br />
-              As a result, the proposal did not receive enough support to pass.
+              The proposal did not pass, because YES did not outweigh NO.
             </>
           );
         }
@@ -318,9 +332,8 @@ export const VoteCardContent = ({
   }, [
     currentState,
     isVotingOpen,
-    forVotes,
-    againstVotes,
-    abstainVotes,
+    isQuorumMissed,
+    isAbstained,
     quorumNeededFormatted,
     proposal.proposalCanceled,
   ]);
@@ -332,14 +345,16 @@ export const VoteCardContent = ({
   const isVotedForApprove = recordedVoteSupport === 1;
   const isVotedForAbstain = recordedVoteSupport === 2;
   const isVotedForReject = recordedVoteSupport === 0;
-  const quorumLabel = useMemo(() => {
-    let label: string;
-
-    if (isVotingOpen) label = hasQuorum ? "Quorum met" : "Quorum not yet met";
-    else label = hasQuorum ? "Quorum met" : "Quorum not met";
-
-    return label;
-  }, [isVotingOpen, hasQuorum]);
+  // An approved proposal must have met its quorum
+  const isQuorumUnknown =
+    hasQuorum === undefined && !isQuorumMissed && !isApproved;
+  const quorumLabel = isQuorumUnknown
+    ? "Quorum unknown"
+    : !isQuorumMissed
+      ? "Quorum met"
+      : isVotingOpen
+        ? "Quorum not yet met"
+        : "Quorum not met";
 
   return (
     <Card className={cardClassName}>
@@ -388,7 +403,9 @@ export const VoteCardContent = ({
             ) : null}
 
             <div className="gap-2 flex items-center">
-              {!hasQuorum ? (
+              {isQuorumUnknown ? (
+                <HelpCircle size={16} className="text-muted-foreground" />
+              ) : isQuorumMissed ? (
                 <XCircleIcon size={16} className="text-white" />
               ) : (
                 <CheckCircle2 size={16} className="text-white" />
@@ -398,7 +415,8 @@ export const VoteCardContent = ({
                 className="text-sm text-muted-foreground"
                 data-testid="quorumReachedLabel"
               >
-                Min. {quorumNeededFormatted} veMENTO
+                {quorumNeededFormatted &&
+                  `Min. ${quorumNeededFormatted} veMENTO`}
               </span>
             </div>
           </div>

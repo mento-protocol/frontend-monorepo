@@ -4,6 +4,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -12,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   pause: vi.fn(),
   setTheme: vi.fn(),
   theme: "light",
+  toastError: vi.fn(),
   toastSuccess: vi.fn(),
 }));
 
@@ -28,7 +30,7 @@ vi.mock("next-themes", () => ({
 }));
 
 vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess },
+  toast: { success: mocks.toastSuccess, error: mocks.toastError },
   Toaster: (props: Record<string, unknown>) => (
     <div data-testid="sonner" data-theme={props.theme as string} />
   ),
@@ -61,9 +63,9 @@ beforeEach(() => {
 });
 
 describe("shared components", () => {
-  it("copies text, shows confirmation, and restores the copy icon", () => {
+  it("copies text, shows confirmation, and restores the copy icon", async () => {
     vi.useFakeTimers();
-    const writeText = vi.fn();
+    const writeText = vi.fn(() => Promise.resolve());
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
       value: { writeText },
@@ -78,7 +80,7 @@ describe("shared components", () => {
     );
 
     const button = screen.getByRole("button", { name: "Copy account" });
-    fireEvent.click(button);
+    await act(async () => fireEvent.click(button));
 
     expect(writeText).toHaveBeenCalledWith("0x1234");
     expect(mocks.toastSuccess).toHaveBeenCalledWith("Copied", {
@@ -90,25 +92,33 @@ describe("shared components", () => {
     expect(button.querySelector(".lucide-copy")).toBeTruthy();
   });
 
-  it("uses the default copy message and reports clipboard failures", () => {
+  it.each([
+    ["refuses", (error: Error) => () => Promise.reject(error)],
+    [
+      "has no clipboard",
+      (error: Error) => () => {
+        throw error;
+      },
+    ],
+  ])("does not claim a copy when the browser %s", async (_case, fail) => {
     const error = new Error("clipboard unavailable");
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
-      value: {
-        writeText: () => {
-          throw error;
-        },
-      },
+      value: { writeText: fail(error) },
     });
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => {});
     render(<CopyToClipboard text="value" />);
+    const button = screen.getByRole("button", { name: "Copy to clipboard" });
+    const copyIcon = button.innerHTML;
 
-    fireEvent.click(screen.getByRole("button", { name: "Copy to clipboard" }));
+    fireEvent.click(button);
 
+    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledOnce());
     expect(consoleError).toHaveBeenCalledWith("Failed to copy address", error);
     expect(mocks.toastSuccess).not.toHaveBeenCalled();
+    expect(button.innerHTML).toBe(copyIcon);
     consoleError.mockRestore();
   });
 

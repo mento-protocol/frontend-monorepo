@@ -10,6 +10,7 @@ import {
   TabsList,
   TabsTrigger,
   Skeleton,
+  toast,
   TokenIcon,
 } from "@mento-protocol/ui";
 import {
@@ -22,6 +23,7 @@ import {
   isTroveOwner,
   type RiskLevel,
   shortenAddress,
+  tryClipboardSet,
   useLoanDetails,
   useTroveData,
   useTroveOwner,
@@ -336,8 +338,11 @@ export function ManageTroveView({
               </span>
               <button
                 type="button"
-                onClick={() => {
-                  navigator.clipboard.writeText(troveId);
+                onClick={async () => {
+                  if (!(await tryClipboardSet(troveId))) {
+                    toast.error("Could not copy the trove ID");
+                    return;
+                  }
                   setCopied(true);
                   setTimeout(() => setCopied(false), 1500);
                 }}

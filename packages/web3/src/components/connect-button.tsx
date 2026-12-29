@@ -5,7 +5,6 @@ import { BalancesSummaryMento } from "@/components/balances-summary-mento";
 import { Identicon } from "@/components/identicon";
 import { useTestnetMode } from "@/config/testnet-mode";
 import { tryClipboardSet } from "@/utils/clipboard";
-import { logger } from "@/utils/logger";
 import { WalletHelper } from "@/utils/wallet.helper";
 import {
   ConnectButton as RainbowConnectButton,
@@ -59,11 +58,10 @@ function ConnectedDropdown({
 
   const onClickCopy = async () => {
     if (!account.address) return;
-    try {
-      await tryClipboardSet(account.address);
+    if (await tryClipboardSet(account.address)) {
       toast.success("Address copied to clipboard", { duration: 2000 });
-    } catch (error) {
-      logger.error("Failed to copy address", error);
+    } else {
+      toast.error("Could not copy the address", { duration: 4000 });
     }
   };
 

@@ -44,6 +44,30 @@ describe("ProgressBar", () => {
     expect(resize).toHaveBeenCalled();
   });
 
+  it.each([0, undefined])(
+    "shows an empty bar before the first vote (total %s)",
+    (totalQuorum) => {
+      const none = { value: "0", percentage: 0 };
+      const { container } = render(
+        <ProgressBar
+          mode="vote"
+          data={{
+            mode: "vote",
+            approve: none,
+            reject: none,
+            abstain: none,
+            totalQuorum,
+          }}
+        />,
+      );
+      const segments = Array.from(container.querySelectorAll(".aspect-square"));
+      expect(segments.length).toBeGreaterThan(0);
+      for (const segment of segments) {
+        expect(segment.classList).toContain("bg-muted");
+      }
+    },
+  );
+
   it("centers a dominant abstain vote", () => {
     const { container } = render(
       <ProgressBar
