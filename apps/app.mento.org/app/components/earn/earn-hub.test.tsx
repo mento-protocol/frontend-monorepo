@@ -30,7 +30,7 @@ const mocks = vi.hoisted(() => ({
   missingToken: false,
   pools: [] as Array<Record<string, unknown>>,
   rewards: new Map<string, { apr: number }>(),
-  rewardsLoading: false,
+  pendingRewardChains: [] as number[],
   failedRewardChains: [] as number[],
   stability: new Map<
     string,
@@ -121,7 +121,7 @@ vi.mock("@repo/web3", () => ({
   useAllPoolsList: () => ({ data: mocks.pools }),
   usePoolRewards: () => ({
     rewards: mocks.rewards,
-    isLoading: mocks.rewardsLoading,
+    pendingChainIds: mocks.pendingRewardChains,
     failedChainIds: mocks.failedRewardChains,
   }),
   useVisibleChains: (feature: string) =>
@@ -148,7 +148,7 @@ beforeEach(() => {
   mocks.missingToken = false;
   mocks.pools = [];
   mocks.rewards = new Map();
-  mocks.rewardsLoading = false;
+  mocks.pendingRewardChains = [];
   mocks.failedRewardChains = [];
   mocks.stability = new Map();
   mocks.visiblePools = [42220];
@@ -251,16 +251,21 @@ describe("EarnHub", () => {
   });
 
   it("does not call a pool fees-only while its rewards are unknown", () => {
-    mocks.pools = [fpmmPool()];
-    mocks.rewardsLoading = true;
-    const { unmount } = render(<EarnHub />);
-    expect(screen.getByText("Loading rewards: null")).toBeTruthy();
-    unmount();
-
-    mocks.rewardsLoading = false;
-    mocks.failedRewardChains = [42220];
+    mocks.pools = [
+      fpmmPool({ poolAddr: "0xa", chainId: 143 }),
+      fpmmPool({ poolAddr: "0xb", chainId: 137 }),
+      fpmmPool({ poolAddr: "0xc" }),
+    ];
+    mocks.pendingRewardChains = [143];
+    mocks.failedRewardChains = [137];
     render(<EarnHub />);
-    expect(screen.getByText("Rewards unavailable: null")).toBeTruthy();
+    expect(
+      screen.getAllByTestId("rate").map((element) => element.textContent),
+    ).toEqual([
+      "Loading rewards: null",
+      "Rewards unavailable: null",
+      "Swap fees only: null",
+    ]);
   });
 
   it("filters by opportunity type and chain", async () => {

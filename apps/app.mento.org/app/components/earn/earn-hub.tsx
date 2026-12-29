@@ -233,7 +233,7 @@ export function EarnHub() {
   const { data: pools = [] } = useAllPoolsList();
   const {
     rewards,
-    isLoading: isRewardsLoading,
+    pendingChainIds: pendingRewardChainIds,
     failedChainIds: failedRewardChainIds,
   } = usePoolRewards();
   const visibleEarnChains = useMemo(() => {
@@ -327,7 +327,7 @@ export function EarnHub() {
         // No reward found is not the same as no reward
         apyLabel: reward
           ? "Rewards APR"
-          : isRewardsLoading
+          : pendingRewardChainIds.includes(pool.chainId)
             ? "Loading rewards"
             : failedRewardChainIds.includes(pool.chainId)
               ? "Rewards unavailable"
@@ -343,7 +343,7 @@ export function EarnHub() {
         href: withOpportunitySource(`/pools/${slug}/${pool.poolAddr}`, "earn"),
       };
     });
-  }, [pools, rewards, isRewardsLoading, failedRewardChainIds]);
+  }, [pools, rewards, pendingRewardChainIds, failedRewardChainIds]);
 
   // Combine and filter/sort
   const allOpportunities: Opportunity[] = useMemo(() => {
