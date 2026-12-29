@@ -204,6 +204,22 @@ describe("CoinInput", () => {
     expect(onDrag).toHaveBeenCalledTimes(2);
   });
 
+  it("still takes a drop after the caller cancelled a drag", () => {
+    render(
+      <CoinInput
+        aria-label="Amount"
+        defaultValue="5"
+        onDragStart={(e) => e.preventDefault()}
+      />,
+    );
+    const input = screen.getByLabelText<HTMLInputElement>("Amount");
+
+    fireEvent.dragStart(input);
+    fireEvent.drop(input, { dataTransfer: { getData: () => "50" } });
+
+    expect(input.value).toBe("50");
+  });
+
   it("goes back to an amount that a form wrote into the field", () => {
     vi.useFakeTimers();
     render(<CoinInput aria-label="Amount" defaultValue="5" />);

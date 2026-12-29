@@ -273,8 +273,9 @@ function CoinInput({
           });
       }}
       onDragStart={(e) => {
-        isDraggingOwnText.current = true;
         onDragStart?.(e);
+        // No drag, and no end of it, once the caller has cancelled it
+        isDraggingOwnText.current = !e.defaultPrevented;
       }}
       onDragEnd={(e) => {
         isDraggingOwnText.current = false;
