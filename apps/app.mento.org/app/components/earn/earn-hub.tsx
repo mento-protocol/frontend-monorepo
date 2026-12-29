@@ -231,7 +231,11 @@ export function EarnHub() {
 
   // LP Pool data — fetches across all chains
   const { data: pools = [] } = useAllPoolsList();
-  const { rewards } = usePoolRewards();
+  const {
+    rewards,
+    isLoading: isRewardsLoading,
+    failedChainIds: failedRewardChainIds,
+  } = usePoolRewards();
   const visibleEarnChains = useMemo(() => {
     const chainIds = new Set<ChainId>([
       ...visiblePoolChains,
@@ -320,7 +324,14 @@ export function EarnHub() {
           symbol: displayToken1.symbol,
         },
         apy: reward?.apr ?? null,
-        apyLabel: reward ? "Rewards APR, excl. fees" : "Swap fees only",
+        // No reward found is not the same as no reward
+        apyLabel: reward
+          ? "Rewards APR"
+          : isRewardsLoading
+            ? "Loading rewards"
+            : failedRewardChainIds.includes(pool.chainId)
+              ? "Rewards unavailable"
+              : "Swap fees only",
         hasRewards: hasReward,
         earnMechanics: mechanics,
         stats: [
@@ -332,7 +343,7 @@ export function EarnHub() {
         href: withOpportunitySource(`/pools/${slug}/${pool.poolAddr}`, "earn"),
       };
     });
-  }, [pools, rewards]);
+  }, [pools, rewards, isRewardsLoading, failedRewardChainIds]);
 
   // Combine and filter/sort
   const allOpportunities: Opportunity[] = useMemo(() => {

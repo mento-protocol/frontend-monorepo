@@ -90,7 +90,7 @@ const lpOpportunity: LpOpportunity = {
   id: "lp-celo-0xpool",
   type: "lp",
   name: "CELO / cUSD",
-  apyLabel: "Rewards APR, excl. fees",
+  apyLabel: "Rewards APR",
   tokenA: { address: "0x2", symbol: "CELO" },
   tokenB: { address: "0x3", symbol: "cUSD" },
   href: "/pools/celo/0xpool?source=earn",
