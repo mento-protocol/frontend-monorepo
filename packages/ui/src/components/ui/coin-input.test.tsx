@@ -238,6 +238,30 @@ describe("CoinInput", () => {
     expect(toastError).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    ["234.567", "1.234.567"],
+    [".567", "1.234.567"],
+    ["1,234.56", "51,234.56"],
+  ])(
+    "never reads a separator into the joined text when a keyboard inserts %s",
+    (data, joined) => {
+      vi.useFakeTimers();
+      const onChange = vi.fn();
+      render(<CoinInput aria-label="Amount" value="1" onChange={onChange} />);
+      const input = screen.getByLabelText<HTMLInputElement>("Amount");
+
+      fireEvent.input(input, {
+        target: { value: joined },
+        inputType: "insertText",
+        data,
+      });
+      vi.runAllTimers();
+
+      expect(onChange).not.toHaveBeenCalled();
+      expect(input.value).toBe("1");
+    },
+  );
+
   it("still reads a typed comma as the decimal separator", () => {
     const onChange = vi.fn();
     render(<CoinInput aria-label="Amount" onChange={onChange} />);

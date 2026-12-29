@@ -10,18 +10,17 @@ import { cn } from "@/lib/utils.js";
 const AMOUNT_TOAST_ID = "coin-input-amount";
 
 /**
- * True when the browser says the user is typing, deleting or undoing. Anything
- * else (drop, autofill) puts a whole amount into the field at once, in whatever
- * number style its source used. Some phone keyboards also report a paste from
- * their own clipboard as typed text, but with several characters at once.
+ * Returns text that entered the field in one piece (autofill, or a paste that
+ * a phone keyboard reports as typing), or null when the user is typing,
+ * deleting or undoing. Only such text may contain thousands separators: in the
+ * whole field they look the same as a decimal point the user typed.
  */
-function isKeystroke(event: Event): boolean {
+function getInsertedText(event: Event, fieldValue: string): string | null {
   const { inputType = "", data } = event as InputEvent;
-  if (inputType === "insertText" && data && data.length > 1) {
-    const pasted = parsePastedAmount(data);
-    return pasted.status === "ok" && pasted.value === data.replace(",", ".");
-  }
-  return /^(insertText|insertCompositionText|delete|history)/.test(inputType);
+  const isTyping =
+    /^(insertText|insertCompositionText|delete|history)/.test(inputType) &&
+    !(inputType === "insertText" && data && data.length > 1);
+  return isTyping ? null : (data ?? fieldValue);
 }
 
 function refuseAmount(
@@ -103,15 +102,16 @@ function CoinInput({
 
     let eventForCallback = e; // By default, pass the original event
 
-    if (!isKeystroke(e.nativeEvent)) {
-      const pasted = parsePastedAmount(currentValue);
-      if (pasted.status !== "ok") {
+    const insertedText = getInsertedText(e.nativeEvent, currentValue);
+    if (insertedText !== null) {
+      const amount = parsePastedAmount(insertedText);
+      if (amount.status !== "ok") {
         restorePreviousValue(e);
-        refuseAmount(currentValue, pasted);
+        refuseAmount(insertedText, amount);
         return;
       }
-      if (pasted.value !== currentValue) {
-        currentValue = pasted.value;
+      if (insertedText === currentValue && amount.value !== currentValue) {
+        currentValue = amount.value;
         eventForCallback = {
           ...e,
           target: { ...e.target, value: currentValue },
@@ -120,7 +120,7 @@ function CoinInput({
       }
     }
 
-    // Typed text: a comma is the decimal separator
+    // From here on a comma is the decimal separator, and there can be only one
     if (currentValue.includes(",")) {
       currentValue = currentValue.replace(/,/g, ".");
       eventForCallback = {
