@@ -16,6 +16,7 @@ import {
 } from "../types";
 import { POOL_REFETCH_INTERVAL } from "@/config/constants";
 import { logger } from "@/utils/logger";
+import { createFreshPoolService } from "../fresh-pool-details";
 import {
   createPoolUsdPricingContext,
   getUsdTokenPrices,
@@ -167,12 +168,16 @@ export async function fetchPoolsList(
   const sdk = await getMentoSdk(chainId);
   const allPools = await sdk.pools.getPools();
   const pools = allPools.filter((pool) => pool.poolType !== "Virtual");
-  const usdPricingContext = createPoolUsdPricingContext(sdk, chainId);
+  const freshPools = createFreshPoolService(sdk, chainId);
+  const usdPricingContext = createPoolUsdPricingContext(
+    { routes: sdk.routes, pools: freshPools },
+    chainId,
+  );
 
   const enrichedPools = await Promise.all(
     pools.map(async (pool) => {
       try {
-        const details = await sdk.pools.getPoolDetails(pool.poolAddr);
+        const details = await freshPools.getPoolDetails(pool.poolAddr);
 
         const token0Info = getTokenByAddress(
           details.token0 as Address,

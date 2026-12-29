@@ -1,10 +1,11 @@
-import { getMentoSdk } from "@/features/sdk";
+import { getMentoSdk, getPublicClient } from "@/features/sdk";
+import { FPMM_ABI } from "@mento-protocol/mento-sdk";
 import { useQuery } from "@tanstack/react-query";
-import { formatUnits } from "viem";
+import { type Address, erc20Abi, formatUnits } from "viem";
 import { useChainId } from "wagmi";
 import type { ChainId } from "@/config/chains";
 import type { PoolDisplay } from "../types";
-import { LP_TOTAL_SUPPLY_HOLDER } from "../types";
+import { createFreshPoolService } from "../fresh-pool-details";
 import {
   createPoolUsdPricingContext,
   getUsdTokenPrices,
@@ -53,25 +54,42 @@ export function useUserPosition({
       if (!lpBalance || lpBalance <= 0n) return null;
 
       const sdk = await getMentoSdk(resolvedChainId);
+      const publicClient = getPublicClient(resolvedChainId);
+      const freshPools = createFreshPoolService(sdk, resolvedChainId);
       const usdPricingContext = createPoolUsdPricingContext(
-        sdk,
+        { routes: sdk.routes, pools: freshPools },
         resolvedChainId,
       );
 
-      const [lpData, details] = await Promise.all([
-        sdk.liquidity.getLPTokenBalance(pool.poolAddr, LP_TOTAL_SUPPLY_HOLDER),
-        sdk.pools.getPoolDetails(pool.poolAddr),
+      // The user's share is reserves * balance / supply, so reserves and supply
+      // must come from the same block.
+      const poolAddress = pool.poolAddr as Address;
+      const blockNumber = await publicClient.getBlockNumber();
+      const [reserves, totalSupply, details] = await Promise.all([
+        publicClient.readContract({
+          address: poolAddress,
+          abi: FPMM_ABI,
+          functionName: "getReserves",
+          blockNumber,
+        }) as Promise<readonly [bigint, bigint, bigint]>,
+        publicClient.readContract({
+          address: poolAddress,
+          abi: erc20Abi,
+          functionName: "totalSupply",
+          blockNumber,
+        }),
+        freshPools.getPoolDetails(pool.poolAddr),
       ]);
+      const [reserve0, reserve1] = reserves;
 
-      const totalSupply = lpData.totalSupply;
       if (totalSupply <= 0n) return null;
 
       // Pool share percentage
       const poolSharePercent = Number((lpBalance * 10000n) / totalSupply) / 100;
 
       // User's proportional token amounts
-      const userToken0 = (details.reserve0 * lpBalance) / totalSupply;
-      const userToken1 = (details.reserve1 * lpBalance) / totalSupply;
+      const userToken0 = (reserve0 * lpBalance) / totalSupply;
+      const userToken1 = (reserve1 * lpBalance) / totalSupply;
 
       const userToken0Amount = Number(
         formatUnits(userToken0, pool.token0.decimals),
