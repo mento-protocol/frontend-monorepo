@@ -260,6 +260,19 @@ describe("CreateProposalForm", () => {
     );
   });
 
+  it("reopens a stored list, quote and code block as such", () => {
+    mocks.state = {
+      ...mocks.state,
+      description: "*   one\n*   two\n\n> quoted\n\n```\ncode\n```",
+    };
+    render(<CreateProposalForm />);
+    const html =
+      screen.getByLabelText<HTMLTextAreaElement>("rich editor").value;
+    expect(html).toContain("<li>one</li>");
+    expect(html).toContain("<blockquote>");
+    expect(html).toContain("<pre><code>code</code></pre>");
+  });
+
   it("moves between execution and review for valid code", () => {
     mocks.step = 2;
     mocks.state = {

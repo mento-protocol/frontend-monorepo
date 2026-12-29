@@ -1,7 +1,6 @@
 "use client";
 import { useProposals, useProposalThreshold } from "@/contracts/governor";
 import { formatUnitsWithThousandSeparators, useTokens } from "@repo/web3";
-import TurndownService from "turndown";
 import ReactMarkdown from "react-markdown";
 import DOMPurify from "dompurify";
 import {
@@ -38,6 +37,7 @@ import {
   ADDITIONAL_ALLOWED_TAGS,
   ALLOWED_ATTR,
 } from "@/lib/sanitization";
+import { htmlToMarkdown, markdownToHtml } from "@/lib/proposal-markdown";
 import { validateExecutionCode } from "@/lib/execution-code";
 import {
   CreateProposalProvider,
@@ -64,56 +64,6 @@ function extractTextFromHtml(html: string): string {
 const isTextInvalid = (html: string) => {
   const text = extractTextFromHtml(html);
   return text.length < 100;
-};
-
-// Convert HTML to Markdown for preview purposes
-const htmlToMarkdown = (html: string): string => {
-  const turndownService = new TurndownService({
-    headingStyle: "atx", // Use # style headings instead of underline style
-    codeBlockStyle: "fenced",
-    emDelimiter: "*",
-    hr: "---", // Use --- for horizontal rules instead of *
-  });
-
-  // Add custom rule for HR elements
-  turndownService.addRule("horizontalRule", {
-    filter: "hr",
-    replacement: function () {
-      return "\n\n---\n\n";
-    },
-  });
-
-  return turndownService.turndown(html);
-};
-
-// Convert Markdown to HTML for the editor
-const markdownToHtml = (markdown: string): string => {
-  // Basic markdown to HTML conversion
-  let html = markdown
-    // Horizontal rules (must come before other replacements)
-    .replace(/^---$/gim, "<hr>")
-    .replace(/^\*\*\*$/gim, "<hr>")
-    .replace(/^___$/gim, "<hr>")
-    // Headers
-    .replace(/^### (.*$)/gim, "<h3>$1</h3>")
-    .replace(/^## (.*$)/gim, "<h2>$1</h2>")
-    .replace(/^# (.*$)/gim, "<h1>$1</h1>")
-    // Bold
-    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-    // Italic (but not HR)
-    .replace(/(?<!\*)\*(?!\*)(.+?)\*(?!\*)/g, "<em>$1</em>")
-    // Links
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>')
-    // Line breaks
-    .replace(/\n\n/g, "</p><p>")
-    .replace(/\n/g, "<br>");
-
-  // Wrap in paragraph tags if needed
-  if (!html.startsWith("<")) {
-    html = "<p>" + html + "</p>";
-  }
-
-  return html;
 };
 
 const ProposalDetailsStep = () => {
