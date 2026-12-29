@@ -10,7 +10,8 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 interface OpportunityMock {
-  apy: React.ReactNode;
+  apy: number | null;
+  apyLabel: string;
   chainId: number;
   earnMechanics?: Array<{ label: string; value?: string }>;
   href: string;
@@ -87,7 +88,7 @@ vi.mock("./opportunity-card", () => ({
       data-chain={opp.chainId}
     >
       <span>{opp.name}</span>
-      <span>{opp.apy}</span>
+      <span data-testid="rate">{`${opp.apyLabel}: ${opp.apy}`}</span>
       <span>{opp.href}</span>
       {opp.stats?.map((stat: { label: string; value: string }) => (
         <span key={stat.label}>{stat.value}</span>
@@ -219,6 +220,30 @@ describe("EarnHub", () => {
     expect(screen.getByText("$2.50M")).toBeTruthy();
     expect(screen.getByText("$2.5K")).toBeTruthy();
     expect(screen.getByText("+2.5%")).toBeTruthy();
+  });
+
+  it("keeps the per-swap fee out of the yearly rate and of the order", async () => {
+    mocks.deployments = [
+      { chainId: 42220, token: { symbol: "GBPm", collateralSymbol: "CELO" } },
+    ];
+    mocks.stability.set("42220:GBPm", { apy: 0.026 });
+    mocks.pools = [
+      fpmmPool({ poolAddr: "0xfeesonly", fees: { lp: 5 } }),
+      fpmmPool({ poolAddr: "0xrewards", fees: { lp: 0.2 } }),
+    ];
+    mocks.rewards.set("42220:0xrewards", { apr: 2.5 });
+    render(<EarnHub />);
+
+    await waitFor(() =>
+      expect(
+        screen.getAllByTestId("rate").map((element) => element.textContent),
+      ).toEqual([
+        "Pool APY: 2.6",
+        "Rewards APR, excl. fees: 2.5",
+        "Swap fees only: null",
+      ]),
+    );
+    expect(screen.getByText("0.20% per swap")).toBeTruthy();
   });
 
   it("filters by opportunity type and chain", async () => {

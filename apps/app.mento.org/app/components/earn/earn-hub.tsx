@@ -282,22 +282,22 @@ export function EarnHub() {
       const reward = rewards.get(rewardKey);
       const hasReward = !!reward;
 
+      // Charged on each swap. What it earns in a year depends on trading volume,
+      // which is not known here, so it must not be added to a yearly rate.
       const lpFeePercent = pool.fees.lp;
-      const rewardApr = reward?.apr ?? 0;
-      const totalApr = lpFeePercent + rewardApr;
 
       const mechanics: LpOpportunity["earnMechanics"] = [
         {
           label: "Swap fees",
           color: "indigo",
-          value: `${lpFeePercent.toFixed(2)}%`,
+          value: `${lpFeePercent.toFixed(2)}% per swap`,
         },
       ];
-      if (hasReward) {
+      if (reward) {
         mechanics.push({
           label: "Merkl rewards",
           color: "green",
-          value: `+${rewardApr.toFixed(1)}%`,
+          value: `+${reward.apr.toFixed(1)}%`,
         });
       }
 
@@ -319,8 +319,8 @@ export function EarnHub() {
           address: displayToken1.address,
           symbol: displayToken1.symbol,
         },
-        apy: totalApr,
-        apyLabel: "Total APR",
+        apy: reward?.apr ?? null,
+        apyLabel: reward ? "Rewards APR, excl. fees" : "Swap fees only",
         hasRewards: hasReward,
         earnMechanics: mechanics,
         stats: [
@@ -350,8 +350,8 @@ export function EarnHub() {
       result = result.filter((o) => o.chainId === selectedChainFilter);
     }
 
-    // Always sort by highest APY
-    result = [...result].sort((a, b) => b.apy - a.apy);
+    // Highest yearly rate first, then those without one
+    result = [...result].sort((a, b) => (b.apy ?? -1) - (a.apy ?? -1));
 
     return result;
   }, [allOpportunities, filter, selectedChainFilter]);
@@ -366,7 +366,7 @@ export function EarnHub() {
     {
       icon: <Clock className="h-5 w-5" />,
       title: "Compare options",
-      desc: "Each card shows APY and how you earn. Compare Stability Pool vs LP pools side by side.",
+      desc: "Each card shows how you earn, and a yearly rate where one is known. Compare Stability Pool vs LP pools side by side.",
     },
     {
       icon: <Plus className="h-5 w-5" />,

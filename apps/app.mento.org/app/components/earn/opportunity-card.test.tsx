@@ -90,7 +90,7 @@ const lpOpportunity: LpOpportunity = {
   id: "lp-celo-0xpool",
   type: "lp",
   name: "CELO / cUSD",
-  apyLabel: "Total APR",
+  apyLabel: "Rewards APR, excl. fees",
   tokenA: { address: "0x2", symbol: "CELO" },
   tokenB: { address: "0x3", symbol: "cUSD" },
   href: "/pools/celo/0xpool?source=earn",
@@ -118,6 +118,15 @@ describe("OpportunityCard", () => {
     expect(`${window.location.pathname}${window.location.search}`).toBe(
       "/earn/stability/celo/gbpm?source=earn",
     );
+  });
+
+  it("shows a yearly rate, or a dash when none is known", () => {
+    const { rerender } = render(<OpportunityCard opp={lpOpportunity} />);
+    expect(screen.getByText("12.3%")).toBeTruthy();
+
+    rerender(<OpportunityCard opp={{ ...lpOpportunity, apy: null }} />);
+    expect(screen.getByText("\u2014")).toBeTruthy();
+    expect(screen.queryByText(/%/)).toBeNull();
   });
 
   it("navigates to the LP opportunity when the CTA is clicked", () => {
