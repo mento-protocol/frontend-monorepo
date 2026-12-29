@@ -353,6 +353,14 @@ describe("LockingButton", () => {
     expect(mocks.refetch).toHaveBeenCalledTimes(4);
   });
 
+  it("does not call a balance insufficient that is not known", () => {
+    mocks.errors = { amount: { type: "balanceUnknown" } };
+    render(<LockingButton />);
+    const button = screen.getByRole<HTMLButtonElement>("button");
+    expect(button.textContent).toBe("Balance not loaded");
+    expect(button.disabled).toBe(true);
+  });
+
   it("blocks invalid form and active create transactions", () => {
     mocks.formValid = false;
     const { rerender } = render(<LockingButton />);

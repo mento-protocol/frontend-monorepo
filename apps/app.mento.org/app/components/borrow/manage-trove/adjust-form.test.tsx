@@ -22,6 +22,7 @@ const mocks = vi.hoisted(() => ({
   } | null,
   minDebt: (2n * 10n ** 18n) as bigint | null,
   mutate: vi.fn(),
+  onClosePosition: vi.fn(),
   pending: false,
   upfrontFee: (1n * 10n ** 18n) as bigint | null | undefined,
 }));
@@ -105,6 +106,7 @@ function renderForm() {
       troveData={troveData}
       debtToken={debtToken}
       collateralSymbol="CELO"
+      onClosePosition={mocks.onClosePosition}
     />,
   );
 }
@@ -123,6 +125,7 @@ describe("AdjustForm", () => {
         troveData={troveData}
         debtToken={debtToken}
         collateralSymbol="CELO"
+        onClosePosition={mocks.onClosePosition}
       />,
     );
     expect(
@@ -170,13 +173,71 @@ describe("AdjustForm", () => {
     expect(screen.getAllByText("Exceeds current collateral")).toHaveLength(2);
   });
 
-  it("fills maximum repayment and rejects excess debt", () => {
+  it("fills a repayment that leaves the minimum debt", () => {
     renderForm();
     fireEvent.click(screen.getByRole("button", { name: "Repay" }));
-    fireEvent.click(screen.getByRole("button", { name: "MAX GBPm" }));
+    fireEvent.click(screen.getByRole("button", { name: "Repay to minimum" }));
     expect(
       (screen.getByLabelText("Repay amount in GBPm") as HTMLInputElement).value,
-    ).toBe("10");
+    ).toBe("8");
+    expect(screen.getByText("2000000000000000000:debt")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm Adjustment" }));
+    expect(mocks.mutate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        params: expect.objectContaining({
+          debtChange: 8n * 10n ** 18n,
+          isDebtIncrease: false,
+        }),
+      }),
+    );
+  });
+
+  it("sends a full repayment to the close form instead of promising zero debt", () => {
+    renderForm();
+    fireEvent.click(screen.getByRole("button", { name: "Repay" }));
+    fireEvent.change(screen.getByLabelText("Repay amount in GBPm"), {
+      target: { value: "10" },
+    });
+    const confirm = screen.getByRole<HTMLButtonElement>("button", {
+      name: "Close the position to repay everything",
+    });
+    expect(confirm.disabled).toBe(true);
+    expect(screen.queryByText("0:debt")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "close the position" }));
+    expect(mocks.onClosePosition).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["the minimum is unknown", null],
+    ["the debt is already at or below the minimum", 10n * 10n ** 18n],
+  ])("offers no maximum repayment while %s", (_case, minDebt) => {
+    mocks.minDebt = minDebt;
+    renderForm();
+    fireEvent.click(screen.getByRole("button", { name: "Repay" }));
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", {
+        name: "Repay to minimum",
+      }).disabled,
+    ).toBe(true);
+  });
+
+  it("does not confirm a repayment while the minimum is unknown", () => {
+    mocks.minDebt = null;
+    renderForm();
+    fireEvent.click(screen.getByRole("button", { name: "Repay" }));
+    fireEvent.change(screen.getByLabelText("Repay amount in GBPm"), {
+      target: { value: "9" },
+    });
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", {
+        name: "Minimum debt unavailable",
+      }).disabled,
+    ).toBe(true);
+  });
+
+  it("rejects a repayment above the current debt", () => {
+    renderForm();
+    fireEvent.click(screen.getByRole("button", { name: "Repay" }));
     fireEvent.change(screen.getByLabelText("Repay amount in GBPm"), {
       target: { value: "11" },
     });

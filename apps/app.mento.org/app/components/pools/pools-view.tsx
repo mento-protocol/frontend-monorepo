@@ -28,6 +28,32 @@ const filterTabs: { value: PoolFilterType; label: string }[] = [
   { value: "positions", label: "My Positions" },
 ];
 
+const POSITIONS_RETRY_INTERVAL = 10_000;
+
+type BalanceRead =
+  // `isOutdated`: kept from an earlier read, because the latest one failed
+  | { status: "success"; result: bigint; isOutdated?: boolean }
+  | { status: "failure"; error: Error };
+
+function hasFailed(read: BalanceRead): boolean {
+  return read.status === "failure" || read.isOutdated === true;
+}
+
+/** Both lists answer the same query, so they have the same order. */
+function keepLastBalances(previous: unknown, next: unknown): unknown {
+  const last = previous as BalanceRead[] | undefined;
+  return (next as BalanceRead[]).map((read, index) => {
+    const known = last?.[index];
+    return read.status === "failure" && known?.status === "success"
+      ? { ...known, isOutdated: true }
+      : read;
+  });
+}
+
+function getPositionKey(pool: PoolDisplay): string {
+  return `${pool.chainId}:${pool.poolAddr.toLowerCase()}`;
+}
+
 export function PoolsView() {
   const visibleChainIds = useVisibleChains("pools");
   const {
@@ -70,42 +96,64 @@ export function PoolsView() {
       label: chainIdToChain[id]?.name ?? `Chain ${id}`,
     })),
   ];
-  const positionContracts = useMemo(
+  // In a fixed order: the list is sorted by value, and a new order would count
+  // as a new query and drop the balances already read
+  const positionPools = useMemo(
     () =>
       pools
         .filter((pool) => pool.poolType === "FPMM")
-        .map((pool) => ({
-          abi: erc20Abi,
-          address: pool.poolAddr as Address,
-          functionName: "balanceOf" as const,
-          args: address ? [address] : undefined,
-          chainId: pool.chainId,
-        })),
-    [address, pools],
+        .map((pool) => ({ ...pool, key: getPositionKey(pool) }))
+        .sort((a, b) => a.key.localeCompare(b.key)),
+    [pools],
+  );
+  const positionContracts = useMemo(
+    () =>
+      positionPools.map((pool) => ({
+        abi: erc20Abi,
+        address: pool.poolAddr as Address,
+        functionName: "balanceOf" as const,
+        args: address ? [address] : undefined,
+        chainId: pool.chainId,
+      })),
+    [address, positionPools],
   );
   const {
     data: positionBalances,
     isLoading: isPositionsLoading,
     isError: isPositionsError,
+    refetch: refetchPositions,
   } = useReadContracts({
-    allowFailure: false,
+    // One failing chain must not hide the positions on the others
+    allowFailure: true,
     contracts: positionContracts,
     query: {
       enabled: isConnected && !!address && positionContracts.length > 0,
+      // A retry for one chain must not lose what another chain answered before
+      structuralSharing: keepLastBalances,
+      // A failed read counts as a result here, so nothing else retries it
+      refetchInterval: ({ state }) =>
+        state.data?.some(hasFailed) ? POSITIONS_RETRY_INTERVAL : false,
     },
   });
-  const positionBalancesByPool = useMemo(() => {
-    if (!positionBalances?.length) return new Map<string, bigint>();
+  const { positionBalancesByPool, failedPositionChainIds } = useMemo(() => {
+    const balances = new Map<string, bigint>();
+    const failedChainIds = new Set<ChainId>();
 
-    return new Map(
-      pools
-        .filter((pool) => pool.poolType === "FPMM")
-        .map((pool, index) => [
-          `${pool.chainId}:${pool.poolAddr.toLowerCase()}`,
-          positionBalances[index] ?? 0n,
-        ]),
-    );
-  }, [pools, positionBalances]);
+    positionPools.forEach((pool, index) => {
+      const read = positionBalances?.[index];
+      if (read?.status === "success") {
+        balances.set(pool.key, read.result);
+      }
+      if (read ? hasFailed(read) : isPositionsError) {
+        failedChainIds.add(pool.chainId);
+      }
+    });
+
+    return {
+      positionBalancesByPool: balances,
+      failedPositionChainIds: Array.from(failedChainIds),
+    };
+  }, [positionPools, positionBalances, isPositionsError]);
   const poolsWithPositions = useMemo(() => {
     if (positionBalancesByPool.size === 0) return new Set<string>();
 
@@ -182,17 +230,15 @@ export function PoolsView() {
   const canApplyPositionsFilter =
     !isConnected ||
     isPositionsLoading ||
-    !isPositionsError ||
-    poolsWithPositions.size > 0;
+    failedPositionChainIds.length === 0 ||
+    positionBalancesByPool.size > 0;
 
   const filteredPools = useMemo(() => {
     let result = pools;
 
     // Wallet positions filter
     if (filter === "positions") {
-      result = result.filter((p) =>
-        poolsWithPositions.has(`${p.chainId}:${p.poolAddr.toLowerCase()}`),
-      );
+      result = result.filter((p) => poolsWithPositions.has(getPositionKey(p)));
     }
 
     // Chain filter
@@ -236,6 +282,7 @@ export function PoolsView() {
   const showNoPools = !isLoading && !isError && pools.length === 0;
   const showPoolsWarning = isPoolsPartialError && pools.length > 0;
   const showRewardsWarning = isRewardsError;
+  const showPositionsWarning = isConnected && failedPositionChainIds.length > 0;
 
   return (
     <>
@@ -267,6 +314,16 @@ export function PoolsView() {
               failedPoolChainIds,
             )} is unavailable. Retry to refresh the full cross-chain list.`}
             onRetry={() => void refetch()}
+          />
+        )}
+
+        {showPositionsWarning && (
+          <InlineWarningCard
+            title="Some of your positions could not be loaded"
+            description={`Your balances on ${formatChainList(
+              failedPositionChainIds,
+            )} are unavailable. Your funds are not affected. Pools you already hold may show Deposit instead of Manage.`}
+            onRetry={() => void refetchPositions()}
           />
         )}
 
