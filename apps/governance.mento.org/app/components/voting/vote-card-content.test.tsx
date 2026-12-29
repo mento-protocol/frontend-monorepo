@@ -243,6 +243,15 @@ describe("VoteCardContent", () => {
     expect(screen.getByText("Proposal Defeated")).toBeTruthy();
   });
 
+  it.each([
+    ProposalState.Succeeded,
+    ProposalState.Queued,
+    ProposalState.Executed,
+  ])("knows that a %s proposal met its quorum", (proposalState) => {
+    renderCard({ proposalState, isVotingOpen: false, hasQuorum: undefined });
+    expect(screen.getByText("Quorum met")).toBeTruthy();
+  });
+
   it("says so while the quorum is unknown", () => {
     renderCard({ hasQuorum: undefined, quorumNeededFormatted: undefined });
     expect(screen.getByText("Quorum unknown")).toBeTruthy();

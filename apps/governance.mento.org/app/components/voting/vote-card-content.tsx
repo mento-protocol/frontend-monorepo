@@ -343,7 +343,9 @@ export const VoteCardContent = ({
   const isVotedForApprove = recordedVoteSupport === 1;
   const isVotedForAbstain = recordedVoteSupport === 2;
   const isVotedForReject = recordedVoteSupport === 0;
-  const isQuorumUnknown = !isQuorumMissed && hasQuorum === undefined;
+  // An approved proposal must have met its quorum
+  const isQuorumUnknown =
+    hasQuorum === undefined && !isQuorumMissed && !isApproved;
   const quorumLabel = isQuorumUnknown
     ? "Quorum unknown"
     : !isQuorumMissed
