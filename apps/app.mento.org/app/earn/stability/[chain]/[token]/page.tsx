@@ -28,7 +28,7 @@ export default async function StabilityPoolPage({
   const sourceValue = Array.isArray(source) ? source[0] : source;
   const backLink = getOpportunityBackLink(sourceValue);
   const routeChainId = resolveStabilityChainId(chain);
-  const testnetMode = readTestnetModeCookie((await cookies()).toString());
+  const testnetMode = readTestnetModeCookie(await cookies());
 
   if (!routeChainId) {
     return (
