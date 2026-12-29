@@ -146,7 +146,8 @@ export const VoteCardContent = ({
   const isCanceled = proposalState === ProposalState.Canceled;
   // A proposal that more power supported than opposed can only fail on quorum
   const isQuorumMissed =
-    hasQuorum === false || (isRejected && forVotes > againstVotes);
+    hasQuorum === false ||
+    (hasQuorum === undefined && isRejected && forVotes > againstVotes);
   const isAbstained =
     hasQuorum === true && abstainVotes > forVotes + againstVotes;
 

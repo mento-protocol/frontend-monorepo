@@ -230,6 +230,19 @@ describe("VoteCardContent", () => {
     expect(screen.getByText(/did not reach the required quorum/)).toBeTruthy();
   });
 
+  it("keeps a known quorum when the tally is older than the outcome", () => {
+    renderCard({
+      currentState: "defeated",
+      proposalState: ProposalState.Defeated,
+      isVotingOpen: false,
+      hasQuorum: true,
+      forVotes: 10n,
+      againstVotes: 5n,
+    });
+    expect(screen.getByText("Quorum met")).toBeTruthy();
+    expect(screen.getByText("Proposal Defeated")).toBeTruthy();
+  });
+
   it("says so while the quorum is unknown", () => {
     renderCard({ hasQuorum: undefined, quorumNeededFormatted: undefined });
     expect(screen.getByText("Quorum unknown")).toBeTruthy();
