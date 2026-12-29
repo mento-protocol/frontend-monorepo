@@ -658,7 +658,13 @@ const ReviewStep = () => {
 function CreateProposalSteps() {
   const { step } = useCreateProposal();
   const { isConnected } = useAccount();
-  const { veMentoBalance, mentoBalance, isBalanceLoading } = useTokens();
+  const {
+    veMentoBalance,
+    mentoBalance,
+    isBalanceLoading,
+    isBalanceError,
+    refetchBalances,
+  } = useTokens();
   const { proposalThreshold, isLoadingProposalThreshold } =
     useProposalThreshold();
 
@@ -679,6 +685,27 @@ function CreateProposalSteps() {
       <div className="flex h-full min-h-[188px] items-center justify-center">
         <IconLoading />
       </div>
+    );
+  }
+
+  if (isBalanceError) {
+    return (
+      <>
+        <h2 className="mb-4 text-lg font-medium md:text-3xl">
+          Your veMENTO balance could not be loaded
+        </h2>
+        <p className="mb-8 text-sm text-muted-foreground">
+          Without it, we cannot tell whether you have enough veMENTO to create a
+          proposal. Please try again.
+        </p>
+        <Button
+          className="h-10 w-full"
+          clipped="default"
+          onClick={() => void refetchBalances()}
+        >
+          Retry
+        </Button>
+      </>
     );
   }
 

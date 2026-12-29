@@ -9,7 +9,8 @@ import { type Address, erc20Abi } from "viem";
 
 /**
  * Account balances mapped by token symbol
- * Token symbols are dynamically determined from the SDK
+ * Token symbols are dynamically determined from the SDK.
+ * A token whose balance could not be read is missing: it is not zero.
  */
 export type AccountBalances = Partial<Record<TokenSymbol, string>>;
 
@@ -82,14 +83,19 @@ async function _fetchAccountBalances(
       tokenBalances[tokenSymbol] = result.value.balance;
     } else {
       // Log individual token fetch errors but don't let one fail all others.
-      // Set to '0' or an error marker if you want to indicate failure for that specific token.
       logger.warn(
-        `Failed to fetch balance for token: ${tokenSymbol}. Setting to '0'. Reason:`,
+        `Failed to fetch balance for token: ${tokenSymbol}. Reason:`,
         result?.reason,
       );
-      tokenBalances[tokenSymbol] = "0"; // Default to '0' on error for a specific token
     }
   });
+
+  if (
+    tokenOptions.length > 0 &&
+    results.every((result) => result.status === "rejected")
+  ) {
+    throw new Error(`Failed to fetch every token balance on chain ${chainId}`);
+  }
 
   return tokenBalances;
 }

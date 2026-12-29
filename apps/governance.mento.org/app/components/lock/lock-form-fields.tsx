@@ -34,6 +34,7 @@ import { Controller, useForm, useFormContext } from "react-hook-form";
 import spacetime from "spacetime";
 import { formatUnits, parseEther } from "viem";
 
+export const LOCKING_BALANCE_UNKNOWN_ERROR = "balanceUnknown";
 const LOCK_AMOUNT_FORMAT = /^(?:\d+)(?:\.\d{1,18})?$/;
 
 // Helper function to calculate the first valid Wednesday
@@ -56,7 +57,8 @@ export function validateAmountWithinBalance(
 }
 
 interface LockFormFieldsProps {
-  mentoBalance: bigint;
+  /** Undefined while the balance is not known */
+  mentoBalance: bigint | undefined;
   lock?: LockWithExpiration;
   currentAddress?: string;
   amountLabel?: string;
@@ -112,7 +114,14 @@ export const LockFormFields = forwardRef<
         // Require a valid decimal number, with optional fractional part of 1-18 digits (no trailing dot like "0.")
         return LOCK_AMOUNT_FORMAT.test(v) || "Invalid amount format";
       },
-      max: (v) => validateAmountWithinBalance(v, mentoBalance),
+      // Its own type, so that the lock button does not call it insufficient
+      [LOCKING_BALANCE_UNKNOWN_ERROR]: (v) =>
+        mentoBalance !== undefined ||
+        !(Number(v) > 0) ||
+        "Your balance is not loaded",
+      max: (v) =>
+        mentoBalance === undefined ||
+        validateAmountWithinBalance(v, mentoBalance),
       min: (v) => {
         if (v === undefined || v === null || v === "") return true;
         const amount = Number(v);
@@ -393,10 +402,12 @@ export const LockFormFields = forwardRef<
   }, [veMentoReceived, isCalculating, onVeMentoCalculated]);
 
   const formattedMentoBalance = useMemo(() => {
+    if (mentoBalance === undefined) return "not loaded";
     return Number(formatUnits(mentoBalance, 18)).toLocaleString();
   }, [mentoBalance]);
 
   const handleMaxClick = () => {
+    if (mentoBalance === undefined) return;
     setValue(LOCKING_AMOUNT_FORM_KEY, formatUnits(mentoBalance, 18), {
       shouldValidate: true,
     });
