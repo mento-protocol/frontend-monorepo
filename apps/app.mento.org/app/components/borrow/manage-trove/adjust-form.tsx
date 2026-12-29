@@ -231,6 +231,10 @@ export function AdjustForm({
   const exceedsCurrentDebt =
     debtDirection === "repay" && debtChange > 0n && debtChange > troveData.debt;
 
+  // Without the minimum, the preview could promise a debt the contract refuses
+  const isMinDebtUnknown =
+    debtDirection === "repay" && debtChange > 0n && minDebt == null;
+
   const repaysEverything =
     debtDirection === "repay" && debtChange > 0n && newDebt === 0n;
 
@@ -248,6 +252,7 @@ export function AdjustForm({
     if (exceedsCurrentCollateral) return "Exceeds current collateral";
     if (exceedsCurrentDebt) return "Exceeds current debt";
     if (repaysEverything) return "Close the position to repay everything";
+    if (isMinDebtUnknown) return "Minimum debt unavailable";
     if (belowMinDebt) return "Below minimum debt";
     if (liquidatableAdjustment) return "Position would be liquidatable";
     if (adjustTrove.isPending) return "Adjusting position...";
@@ -260,6 +265,7 @@ export function AdjustForm({
     exceedsCurrentCollateral,
     exceedsCurrentDebt,
     repaysEverything,
+    isMinDebtUnknown,
     belowMinDebt,
     liquidatableAdjustment,
     adjustTrove.isPending,

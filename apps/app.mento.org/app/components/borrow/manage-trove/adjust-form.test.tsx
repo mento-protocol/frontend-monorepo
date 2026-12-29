@@ -221,6 +221,20 @@ describe("AdjustForm", () => {
     ).toBe(true);
   });
 
+  it("does not confirm a repayment while the minimum is unknown", () => {
+    mocks.minDebt = null;
+    renderForm();
+    fireEvent.click(screen.getByRole("button", { name: "Repay" }));
+    fireEvent.change(screen.getByLabelText("Repay amount in GBPm"), {
+      target: { value: "9" },
+    });
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", {
+        name: "Minimum debt unavailable",
+      }).disabled,
+    ).toBe(true);
+  });
+
   it("rejects a repayment above the current debt", () => {
     renderForm();
     fireEvent.click(screen.getByRole("button", { name: "Repay" }));
